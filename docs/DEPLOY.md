@@ -10,18 +10,19 @@
 | 实机 | 两台 Kinco SMC60S-0020-30ABK-3DSH-(5)，3 极对，2500 线，每圈 10000 计数，刚性联轴 |
 | 串口 | CH343，COM10，2000000 baud，8N1。适配器 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑 |
 | M1 编码器 | 通过 ABZ 转接板接 J32，A 到 PA15，B 到 PB3，Z 到 PC9。编码器侧 5 V，MCU 侧 3.3 V |
+| M2 | J33，PA0 / PA1 TIMER4，PC14 Z，TIMER7 互补输出，PA6 BKIN，PC2 / PC3 电流采样 |
 | M1 功率级 | TIMER0，PC0 / PC1 采样，PB12 为 BKIN，PD2 为故障输入 |
 | 调试器 | DAPLink / CMSIS-DAP，SWD，连接 NRST。实测 xPack OpenOCD 0.12.0+dev1.16.0-01850-geb6f2745b-dirty，需要内置 gd32f527 flash 驱动 |
 | 源码编译 | Arm GNU Toolchain 15.2.Rel1，arm-none-eabi-gcc 15.2.1，PowerShell 7。使用预编译包可以跳过 GCC |
 
-断电接线。先固定双机和联轴器，确认线缆及人员远离轴系，有独立断电手段。实测条件为 24 V、台式电源限流 1 A，两台抱闸均已释放。M2 没有主动输出，但会随轴旋转。烧录会覆盖现有应用，应在轴系停止、原程序禁用输出时进行。不要在转动时用 SWD 暂停 CPU。
+断电接线。先固定双机和联轴器，确认线缆及人员远离轴系，有独立断电手段。实测条件为 24 V、台式电源限流 1 A，两台抱闸均已释放。M2 在模式 4、5 可主动输出，在其他模式随轴被动旋转。烧录会覆盖现有应用，应在轴系停止、原程序禁用输出时进行。不要在转动时用 SWD 暂停 CPU。
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.2.1 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [V1.3 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.3) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.2.1 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.3 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -56,7 +57,7 @@ generate_code
 .\build.ps1 -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'
 ```
 
-GccRoot 下应有 bin\arm-none-eabi-gcc.exe。检查 models/build/firmware 中的 HEX、ELF、fw.map 和 generate.log。只有在修改纯 C 代码且两份生成物均有效时，才可用 `-ReuseCode` 跳过生成。无需执行 make_models，显式传入 true 会覆盖手工修改的 SLX。
+GccRoot 下应有 bin\arm-none-eabi-gcc.exe。检查 models/build/firmware 中的 HEX、ELF、fw.map 和 generate.log。只有在修改纯 C 代码且三份生成物均有效时，才可用 `-ReuseCode` 跳过生成。无需执行 make_models，显式传入 true 会覆盖手工修改的 SLX。
 
 ## 3. 烧录
 
@@ -71,7 +72,7 @@ OpenOcdRoot 下应同时有 bin/openocd.exe 与 openocd/scripts。先探测，�
 
 ## 4. 单文件切换
 
-在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.2 更新了控制器和限值。从旧版本升级必须同步替换 ELF 并烧录 HEX。即使 XCP 结构校验通过也不能证明 PI 参数相同。
+在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.3 新增 M2 控制和监控通道。从旧版本升级必须同步替换 ELF 并烧录 HEX。即使 XCP 结构校验通过也不能证明 PI 参数相同。
 
 - **离线**。点击橙色「Normal 离线仿真」，在离线闭环中点运行。默认 3 s，步长 50 μs。双击「给定 rpm」和「负载 Nm」修改阶跃。查看此页四个 Scope，首页的 XCP 监控在离线时没有板端数据。
 - **外部**。仿真停止后点击「切至外部模式」，返回首页。监控步长 1 ms，离线闭环会置灰以排除仿真对象，板端仍使用由其中的 FOC 子系统生成的控制器。外部实验改首页 Speed rpm。切回离线前先停止并断开连接。
@@ -120,7 +121,7 @@ plot_bench  % 默认 30 rpm 的记录
 
 ### 运行中改速
 
-V1.2.1 与 V1.2 共用固件。仅在第 5 节的台架条件满足、低速检查通过并停稳后，关闭模型，单独执行 `validate_link('tune')`。这条命令会启动实机。它在一次 5.5 s 试验中通过 XCP 写入 300 → 450 → 300 rpm，自动续期和停止。测试期间请勿另行改参数。
+仅在第 5 节的台架条件满足、低速检查通过并停稳后，关闭模型，单独执行 `validate_link('tune')`。这条命令会启动实机。它在一次 5.5 s 试验中通过 XCP 写入 300 → 450 → 300 rpm，自动续期和停止。测试期间请勿另行改参数。
 
 记录为 models/build/tune.csv 与 tune-protocol.log。以下两条命令只读记录，不启动电机。
 
@@ -129,10 +130,21 @@ check_speed_steps
 plot_bench('models/build/tune.csv')
 ```
 
-## 6. 二次开发与排错
+## 6. 持续运行与对拖
+
+以下调用都使轴系转动。先按上文做静止检查。实验要求 M1、M2 使用相同的 10000 CPR 编码器，联轴器和防护可靠、轴端无其他负载、抱闸释放、电源可及时切断。使用 24 V / 1 A 台架。每次调用前确认轴已完全停稳、模型已关闭，当前目录是工程根目录，并已执行 addpath('models')。不要并行运行其他控制脚本。出现异常先断电，检查 CSV，排除原因再继续。
+
+1. `validate_link('cycle')` 使用 Mode=3。M1 运行 11 s，发 Mode=0 撤销驱动，约 1.5 s 后重启运行 5 s。M2 只采集。Mode=3 由心跳续期，取消了原 5.5 s 试验时限，留有电流、母线、温度、速度、编码器、时序和心跳检查。停机是关桥滑行。
+2. 核对 cycle.csv 的两路编码器位移幅值一致，速度回到零。单独调用 `validate_link('align')`，Mode=4 仅驱动 M2 定向扫角，M1 关闭，约 2.5 s 后自动停。必须 PASS 且 M2Ready 为 1。校准值只在 RAM 中，复位、重新上电、变更连线或编码器安装后需重新定向。
+3. 保持接线和编码器供电，确认两轴停稳。单独执行 `validate_link('dyno')`，Mode=5 先对 M1 定向。用两编码器扫角位移判断相对方向，闭环接管时启用 M2 零电流控制。M1 给定 300 rpm，随后经 Load A 在线写入 0 → 0.10 → 0 → 0.20 → 0 A，每段约 1 秒。脚本约 8.7 s 后撤销模式，固件最长 10 s。M2 仅在 M1 正转且跟踪正常时加载，指令斜率 20 A/s，最高 0.20 A。对拖只在 300 rpm 做过验证。供电限流无法代替母线过压保护。
+4. 停机后运行 `addpath('tools'); plot_dyno`。仅分析 models/build/dyno.csv，输出同目录 dyno.png。每次测试前备份同名 CSV。曲线图时间零点取首次加载。
+
+26 路 M1_FRAME 的前 20 路沿用旧版，第 21～26 路分别为 M2Count、M2Rpm、BrakeRef_A、BrakeIq_A、M2Id_A、M2Ready。制动 Iq 按阻碍 M1 正向运动为正，M2Rpm 保留原编码器方向。Pwm=1 仅 M1、2 仅 M2、3 两路均使能。Mode=0 会清除故障，需按时间序列排查。离线 Normal 仍为集中惯量和外加负载模型，双机闭环结果以实测 CSV 为准。
+
+## 7. 二次开发与排错
 
 - Speed rpm、Mode、Test word 是在线命令。电机参数、控制增益、限幅和波特率编译进固件。修改这类参数或 SLX 结构后，重新生成、编译并配套烧录。仅修改离线对象无需烧录。Normal 内的 bench_plant.m 已嵌入 MATLAB Function，直接修改脚本文件不会同步改动现存 SLX。
 - 若 Init 提示 Incorrect arguments supplied to loadBuildInfo，先关闭模型，按第 2 节在本机执行 generate_code。不要复制其他电脑的 build 缓存。
 - 如果提示 OPEN_PROTOCOL 校验和不匹配，核对版本、ELF 路径、板上 HEX 及是否有其他工程的模型同名。若 DWARF Parser 报错，检查是否误用了 strip 过的 ELF。
-- 若 SHORT_DOWNLOAD 超时，检查串口独占、交叉接线、共地、波特率和 Errors。退出后等待断开确认再连接。500 Hz 上传针对当前 20 路数据核验过，不能由此推断扩大通道数后仍可保持同一帧率。
+- 若 SHORT_DOWNLOAD 超时，检查串口独占、交叉接线、共地、波特率和 Errors。退出后等待断开确认再连接。500 Hz 上传针对当前 26 路数据核验过，不能由此推断扩大通道数后仍可保持同一帧率。
 - 连不上时先让台架进入无驱动状态，再检查串口与供电。不要用增大限流、取消保护或强制使能来排查通信。

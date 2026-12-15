@@ -2,10 +2,17 @@
 
 | 版本 | 适用场景 | 固件关系 |
 | --- | --- | --- |
+| [V1.3](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.3) | M1 续期启停和双 ABZ 小电流主动对拖 | 必须更新 SLX、ELF 和 HEX |
 | [V1.2.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1) | 单次闭环在线升降速 | 沿用 V1.2 的 HEX、ELF 和 SLX |
 | [V1.2](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) | 单 SLX，M1 编码器调速 30、300、600 rpm 限时实测 | 需要新版 HEX 和 ELF |
 | [V1.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) | 单 SLX，验证 Normal 与 External 切换 | 与 V1.0 共用固件 |
 | [V1.0](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) | 三模型，通信和首次 30 rpm 接管基线 | 速度波动较大 |
+
+## V1.3 · 2026-12-15
+
+- bfadb55 引入双路交错 ADC 与 20 kHz 控制、M1 持续启停、M2 定向、26 通道和对拖状态机。启停通过，但首版 M2 Iq 给定断线，不能用于加载。
+- 72f481a 修复 M2 生成代码并增加转矩给定检查。该提交的主机负载参数类型尚未修复。
+- bf9b695 保持运行时参数类型，加入曲线分析与制动电流验收。正式使用 V1.3 标签下的配套文件。详见 [实测报告](docs/BENCH.md)。
 
 ## V1.2.1 · 2026-12-15
 
