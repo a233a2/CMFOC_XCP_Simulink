@@ -1,0 +1,14 @@
+/build/
+/models/build/
+**/slprj/
+**/*.slxc
+**/*.slx.*
+**/*.asv
+**/*_ert_rtw/
+**/*.log
+**/*.mexw64
+**/*.autosave
+**/.DS_Store
+**/local_port.txt
+**/private/
+

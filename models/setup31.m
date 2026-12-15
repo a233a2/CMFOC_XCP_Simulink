@@ -1,0 +1,20 @@
+function setup31(m)
+root=fileparts(mfilename('fullpath'));
+cfg=PreRUN;
+if isempty(target.get('Board','CMFOC31'))
+    processor=target.get('Processor','ARM Compatible-ARM Cortex-M');
+    target.add(target.create('Board','Name','CMFOC31','Processors',processor),'SuppressOutput',true);
+end
+set_param(m,'HardwareBoard','CMFOC31');
+Simulink.fileGenControl('set','CacheFolder',fullfile(root,'build','cache'), ...
+ 'CodeGenFolderStructure',Simulink.filegen.CodeGenFolderStructure.ModelSpecific, ...
+ 'CodeGenFolder',fullfile(root,'build','generated'),'createDir',true);
+if strcmp(m,'CM31_M1_XCP')
+    elf=strrep(fullfile(root,'build','firmware',[m '.elf']),'\','/');
+    args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(elf,'''',''''''));
+    set_param(m,'SimulationMode','external','ExtModeMexArgs',args,'ExtModeArmWhenConnect','on', ...
+     'ExtModeLogAll','on','ExtModeTrigMode','normal','ExtModeSendContiguousSamples','off','ReturnWorkspaceOutputs','off');
+    set_param([m '/Mode'],'Value','0');
+    set_param([m '/Lease'],'Value','0');
+end
+end

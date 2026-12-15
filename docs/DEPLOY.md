@@ -1,0 +1,115 @@
+# 从下载到首次采集
+
+## 1. 确认硬件和工具
+
+本工程针对 CMFOC3.1、GD32F527RM、8 MHz 晶振、200 MHz 内核。不要将 HEX 写入 3.0 板。3.1 的母线分压进入 PA4，M1 ABZ 使用 TIMER1，两台电机的抱闸与电机控制分开处理。
+
+| 项目 | 本次验证配置 |
+| --- | --- |
+| 主机 | Windows，MATLAB R2024b Update 6，Simulink，Simulink Coder，Embedded Coder。离线对象含 MATLAB Function 块 |
+| 实机 | 两台 Kinco SMC60S-0020-30ABK-3DSH-(5)，3 极对，2500 线，每圈 10000 计数，刚性联轴 |
+| 串口 | CH343，COM10，2000000 baud，8N1。适配器 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑 |
+| M1 编码器 | 通过 ABZ 转接板接 J32，A 到 PA15，B 到 PB3，Z 到 PC9。编码器侧 5 V，MCU 侧 3.3 V |
+| M1 功率级 | TIMER0，PC0 / PC1 采样，PB12 为 BKIN，PD2 为故障输入 |
+| 调试器 | DAPLink / CMSIS-DAP，SWD，连接 NRST。实测 xPack OpenOCD 0.12.0+dev1.16.0-01850-geb6f2745b-dirty，需要内置 gd32f527 flash 驱动 |
+| 源码编译 | Arm GNU Toolchain 15.2.Rel1，arm-none-eabi-gcc 15.2.1，PowerShell 7。使用预编译包可以跳过 GCC |
+
+断电接线。先固定双机和联轴器，确认线缆及人员远离轴系，有独立断电手段。实测条件为 24 V、台式电源限流 1 A，两台抱闸均已释放。M2 没有主动输出，但会随轴旋转。烧录会覆盖现有应用，应在轴系停止、原程序禁用输出时进行。不要在转动时用 SWD 暂停 CPU。
+
+## 2. 获取同版本的模型与固件
+
+下载 [V1.0 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+
+```powershell
+git clone --branch CMFOC_XCP_Simulink_V1.0 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+Set-Location D:\CM31
+```
+
+以下两种方法任选一种。所有相对路径均从包含 build.ps1 的工程根目录算起。
+
+### A. 使用预编译固件
+
+从同一 Release 下载 `CM31_M1_XCP.elf`、`CM31_M1_XCP.hex`，放入 `models\build\firmware\`。例如，下载到默认 Downloads 目录后执行
+
+```powershell
+New-Item -ItemType Directory -Force models\build\firmware | Out-Null
+Copy-Item "$HOME\Downloads\CM31_M1_XCP.elf","$HOME\Downloads\CM31_M1_XCP.hex" models\build\firmware
+Get-FileHash models\build\firmware\CM31_M1_XCP.* | Format-List
+```
+
+与 Release 中的 SHA256SUMS.txt 对照。HEX 用于烧录，ELF 留在主机上解析符号。请保留完整 DWARF 数据。仅有 HEX 无法完成本工程的外部模式连接。
+
+**首次部署必须在本机生成 Simulink 构建信息。** 将 MATLAB 当前目录切换到本工程根目录，关闭同名模型，执行
+
+```matlab
+addpath('models')
+generate_code
+```
+
+这一步只在本机生成 ERT 代码和 buildInfo.mat，不调用 ARM GCC、不烧录。R2024b 在 XCP 初始化时会读取 models/build/generated/CM31_M1_XCP_ert_rtw/buildInfo.mat。工程换路径、换电脑或清理 build 后需重新执行。后续直接双击 SLX。
+
+### B. 从源码生成
+
+关闭同名模型，替换下面两个示例路径。脚本会分别生成 FOC 和 XCP 的 ERT 代码，读取本机 buildInfo.mat，再调用 GCC 链接。
+
+```powershell
+.\build.ps1 -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'
+```
+
+GccRoot 下应有 bin\arm-none-eabi-gcc.exe。检查 models/build/firmware 中的 HEX、ELF、fw.map 和 generate.log。只有在修改纯 C 代码且两份生成物均有效时，才可用 `-ReuseCode` 跳过生成。无需执行 make_models 或 make_normal，显式传入 true 会覆盖手工修改的 SLX。
+
+## 3. 烧录
+
+OpenOcdRoot 下应同时有 bin/openocd.exe 与 openocd/scripts。先探测，再烧录和校验。若板上已经运行同一 HEX，可以跳过此步。
+
+```powershell
+.\flash.ps1 -OpenOcdRoot 'D:\tools\openocd' -ProbeOnly
+.\flash.ps1 -OpenOcdRoot 'D:\tools\openocd'
+```
+
+脚本核验 Flash 后复位并恢复运行。固件上电等待主机，M1 与 M2 默认关闭。若出现 unknown flash driver，需使用带 GD32F527 支持的 OpenOCD。仅替换 cfg 无法增加 flash 驱动。
+
+## 4. 进入 External Mode
+
+1. 关闭占用串口的串口助手、其他 MATLAB 会话及上位机。在 [PreRUN.m](../models/PreRUN.m) 中填写实际的 `cfg.Port`。仅更改 COM 号时保存并重开模型即可，波特率要与板端一致。
+2. MATLAB 当前目录切到本工程根目录。避免与旧工程的同名 PreRUN.m 共用搜索路径。可运行 `which PreRUN -all` 核对。不要把 build 缓存递归加入路径。
+3. 双击 models/CM31_M1_XCP.slx。打开时自动调用 setup31，注册 CMFOC31、设置生成目录、加载 FOC 和配套 ELF，Mode、Lease 回到 0。此设置会更改本 MATLAB 会话的 Simulink 文件生成目录。
+4. 使用外部模式的连接、运行或 Monitor & Tune。板端程序已预先烧好。本工程由 PowerShell 部署，无需在 Simulink 中再次部署。先检查 Mode=0、Pwm=0、Fault=0、母线约 24 V。
+5. 保持 Lease=0，将 Mode 改为 1。在线把 Speed rpm 从 30 改成 60 再回到 30。打开「机械速度 rpm」和「仿真与实测 ia」。控制反馈应跟随，实际 ABZ 不应变化。将 Mode 改回 0，再停止并断开。
+
+也可以保存并关闭 XCP 模型，然后执行自动检查
+
+```matlab
+addpath('models')
+validate_link('idle')       % 静止，验证 12 次回显及速度写入
+validate_link('virtual')    % 板载虚拟电机，两路 PWM 关闭
+```
+
+当前目录下的 models/build 会保存 CSV 与协议日志，同名测试会覆盖原文件。SDI 需开启记录并保留足够空间。磁盘空间不足可先导出需要保留的记录，再在独立 MATLAB 会话内用 `Simulink.sdi.setStorageMode('memory')` 做短测，完成后恢复原设置。
+
+## 5. 单独的限时实机试验
+
+**下面的调用会使两台电机的轴一起转动。** 只有在上面两项均通过、台架条件与第 1 节一致、两台抱闸均已释放且有人监护时才使用。请勿手动向 Lease 块连续写值。先关闭 XCP 模型。首次定位可能短暂反转。
+
+```matlab
+validate_link('trial')
+```
+
+M1 先在 1.10 s 内斜坡定位，再用 1.40 s 扫角和等待，最后以 40 rpm/s 斜坡给到 30 rpm。MCU 从启动算起最多输出 5.5 s。脚本持续更新 Lease，超过 400 ms 未续期、调度命令超过 40 ms 未刷新或超出联锁条件会切断输出。实机命令范围为大于 0 且不超过 60 rpm，只有 30 rpm 做过短测。软件相电流保护为 1 A，和电源输入限流分开。
+
+脚本先写 CSV，再判断验收条件。出现稳速断言时可单独执行以下命令重画数据，**不会重新启动电机**。
+
+```matlab
+addpath('tools')
+plot_bench
+```
+
+输出为 models/build/bench.png。查看 [实测结果](BENCH.md) 了解状态、故障和验收标准。发生故障先停止、切断驱动电源并排查。Mode 回到 0 时会清除本次状态，请保存故障时刻的 CSV。
+
+## 6. 二次开发与排错
+
+- Speed rpm、Mode、Test word 是在线命令。电机参数、控制增益、限幅和波特率编译进固件。修改这类参数或 SLX 结构后，重新生成、编译并配套烧录。仅修改离线对象无需烧录。Normal 内的 bench_plant.m 已嵌入 MATLAB Function，直接修改脚本文件不会同步改动现存 SLX。
+- 若 Init 提示 Incorrect arguments supplied to loadBuildInfo，先关闭模型，按第 2 节在本机执行 generate_code。不要复制其他电脑的 build 缓存。
+- 如果提示 OPEN_PROTOCOL 校验和不匹配，核对版本、ELF 路径、板上 HEX 及是否有其他工程的模型同名。若 DWARF Parser 报错，检查是否误用了 strip 过的 ELF。
+- 若 SHORT_DOWNLOAD 超时，检查串口独占、交叉接线、共地、波特率和 Errors。退出后等待断开确认再连接。500 Hz 上传针对当前 20 路数据核验过，不能由此推断扩大通道数后仍可保持同一帧率。
+- 连不上时先让台架进入无驱动状态，再检查串口与供电。不要用增大限流、取消保护或强制使能来排查通信。

@@ -1,0 +1,96 @@
+#include "bsp_board.h"
+#include "bsp_pwm_adc.h"
+#include "axis.h"
+#include "CM31_M1_XCP.h"
+#include "ext_mode.h"
+#include "xcp_platform_custom.h"
+#include <stddef.h>
+
+#define XCP_MODEL CM31_M1_XCP_M
+#define PARAM CM31_M1_XCP_P
+#define OUT CM31_M1_XCP_Y
+extern volatile uint32_t cmfoc3_uart_rx_errors, cmfoc3_uart_rx_overflows;
+extern volatile uint32_t cmfoc3_uart_tx_drain_timeouts, cmfoc3_uart_rx_frame_errors;
+volatile uint32_t steps, missed, rejected, submitted, last_error, sessions, phase;
+static uint32_t tick, last_adc, last_feed, temp_time;
+static bool active, pending;
+static extmodeSimulationTime_T daq_time;
+
+static void fatal(void)
+{
+    __disable_irq();
+    bsp_bridge_disable_all();
+    bsp_motor_gpios_safe_off();
+    for(;;){__NOP();}
+}
+void HardFault_Handler(void){fatal();}
+void MemManage_Handler(void){fatal();}
+void BusFault_Handler(void){fatal();}
+void UsageFault_Handler(void){fatal();}
+void NMI_Handler(void){fatal();}
+
+static void service(void)
+{
+    uint32_t now=bsp_millis();
+    if(now-last_feed>=5 && last_adc!=adc_count){
+        last_adc=adc_count;last_feed=now;bsp_board_watchdog_feed();
+    }
+    if(now-temp_time>=100){bsp_temp_update_10hz();temp_time=now;}
+    if(!active || now==tick){return;}
+    missed+=now-tick-1;tick=now;
+    float *v=CM31_M1_XCP_U.Board;
+    axis_snapshot(v);
+    v[16]=cmfoc3_uart_rx_errors+cmfoc3_uart_rx_overflows+cmfoc3_uart_rx_frame_errors+
+        cmfoc3_uart_tx_drain_timeouts+rejected;
+    v[17]=steps;v[18]=OUT.EchoCmd;
+    daq_time=rtmGetT(XCP_MODEL);
+    CM31_M1_XCP_step();
+    axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd);
+    if(steps++%2==0){pending=true;}
+}
+void cmfoc3_xcp_sleep(uint32_T sec,uint32_T us)
+{
+    uint64_t left=(uint64_t)sec*BSP_CORE_HZ+(uint64_t)us*(BSP_CORE_HZ/1000000U);
+    while(left){
+        uint32_t n=left>INT32_MAX?INT32_MAX:(uint32_t)left;
+        uint32_t start=bsp_dwt_cycles();
+        while(bsp_dwt_cycles()-start<n){service();}
+        left-=n;
+    }
+}
+static void check(extmodeErrorCode_T s)
+{
+    if(s!=EXTMODE_SUCCESS && s!=EXTMODE_EMPTY && s!=EXTMODE_BUSY){last_error=(uint32_t)s;}
+}
+int main(void)
+{
+    bsp_board_early_init();
+    if(!bsp_board_clock_and_timers_init(NULL)){fatal();}
+    phase=1;
+    axis_init();
+    if(!bsp_board_watchdog_init()){fatal();}
+    for(;;){
+        axis_off();
+        PARAM.Mode_Value=0;PARAM.Lease_Value=0;PARAM.Speedrpm_Value=30;PARAM.Testword_Value=0;
+        CM31_M1_XCP_initialize();
+        if(extmodeInit(XCP_MODEL->extModeInfo,&rtmGetTFinal(XCP_MODEL))!=EXTMODE_SUCCESS){fatal();}
+        phase=2;
+        check(extmodeWaitForHostRequest(EXTMODE_WAIT_FOREVER));
+        sessions++;phase=3;
+        steps=missed=submitted=rejected=0;
+        tick=bsp_millis()-1;active=true;pending=false;
+        while(!extmodeStopRequested() && !extmodeSimulationComplete() &&
+             !rtmGetStopRequested(XCP_MODEL) && !rtmGetErrorStatus(XCP_MODEL)){
+            service();
+            if(pending){
+                pending=false;
+                extmodeErrorCode_T s=extmodeEvent(0,daq_time);
+                if(s==EXTMODE_SUCCESS){submitted++;}else{rejected++;check(s);}
+            }
+            check(extmodeBackgroundRun());
+        }
+        active=false;axis_off();phase=4;
+        CM31_M1_XCP_terminate();
+        if(extmodeReset()!=EXTMODE_SUCCESS){fatal();}
+    }
+}
