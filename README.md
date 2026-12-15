@@ -1,10 +1,14 @@
-# CMFOC_XCP_Simulink_V1.1
+# CMFOC_XCP_Simulink_V1.2
 
 面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。当前仅驱动 M1，M2 与 M1 刚性连接，随轴被动旋转。
 
-**当前验证范围**　Normal 仿真、静止通信、板载虚拟电机和在线改参已通过。V1.0 实机已进入速度闭环并转过约一圈，30 rpm 稳速验收尚未通过。真实输出限时 5.5 s，包含定位及辨向。本版用于调试，暂不支持持续带载或主动对拖。
+**当前验证范围**　Normal 仿真、静止通信、板载虚拟电机和在线改参已通过。M1 实机已通过 30、300、600 rpm 单次限时测试。真实输出限时 5.5 s，包含定位及辨向。本版用于调试，暂不支持持续带载或主动对拖。
 
-[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1)
+[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2)
+
+[版本定位与改动](CHANGELOG.md)
+
+![600 rpm 实测](docs/bench600.png)
 
 ## 只需打开一个模型
 
@@ -16,7 +20,7 @@
 | External 外部模式 | 进入 1 kHz 监控面板，连接板卡后 500 Hz 上传。Mode=0 只采集，Mode=1 运行板载虚拟对象，Mode=2 需专用脚本续期 |
 | 打开双环 FOC | 进入「离线闭环 / 双环 FOC」，修改 Clarke、Park、速度 PI、dq 电流 PI、逆 Park 和 SVPWM |
 
-[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.1 从同一份双环子系统生成固件，不需要另存控制器 SLX。已烧录原版 V1.0 且参数未改的板子可继续使用，换目录首次连接前按教程生成本机构建信息。
+[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.2 从同一份双环子系统生成固件，不需要另存控制器 SLX。从 V1.0 或 V1.1 升级需要同步烧录 V1.2 固件，换目录首次连接前按教程生成本机构建信息。
 
 ![FOC 控制器](docs/CM31_M1_FOC.png)
 
@@ -31,6 +35,7 @@ ADC 以 20 kHz 触发控制器，速度环每 20 步更新一次。电流和速�
 ```matlab
 addpath('models')
 validate_normal
+validate_normal(600)
 open_system('CM31_M1_XCP')
 cm31_mode('normal')
 ```

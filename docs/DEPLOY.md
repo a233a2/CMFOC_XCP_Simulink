@@ -18,10 +18,10 @@
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.1 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [V1.2 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.1 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.2 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -71,7 +71,7 @@ OpenOcdRoot 下应同时有 bin/openocd.exe 与 openocd/scripts。先探测，�
 
 ## 4. 单文件切换
 
-在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.1 的默认 HEX 与 V1.0 相同，原板未修改固件和参数时可跳过烧录。
+在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.2 更新了控制器和限值。从旧版本升级必须同步替换 ELF 并烧录 HEX。即使 XCP 结构校验通过也不能证明 PI 参数相同。
 
 - **离线**。点击橙色「Normal 离线仿真」，在离线闭环中点运行。默认 3 s，步长 50 μs。双击「给定 rpm」和「负载 Nm」修改阶跃。查看此页四个 Scope，首页的 XCP 监控在离线时没有板端数据。
 - **外部**。仿真停止后点击「切至外部模式」，返回首页。监控步长 1 ms，离线闭环会置灰以排除仿真对象，板端仍使用由其中的 FOC 子系统生成的控制器。外部实验改首页 Speed rpm。切回离线前先停止并断开连接。
@@ -104,13 +104,16 @@ validate_link('virtual')    % 板载虚拟电机，两路 PWM 关闭
 validate_link('trial')
 ```
 
-M1 先在 1.10 s 内斜坡定位，再用 1.40 s 扫角和等待，最后以 40 rpm/s 斜坡给到 30 rpm。MCU 从启动算起最多输出 5.5 s。脚本持续更新 Lease，超过 400 ms 未续期、调度命令超过 40 ms 未刷新或超出联锁条件会切断输出。实机命令范围为大于 0 且不超过 60 rpm，只有 30 rpm 做过短测。软件相电流保护为 1 A，和电源输入限流分开。
+M1 先在 1.10 s 内斜坡定位，再用 1.40 s 扫角和等待，进入闭环后首 0.30 s 用 100 rpm/s，随后用 340 rpm/s 逼近目标。MCU 从启动算起最多输出 5.5 s。脚本持续更新 Lease，超过 400 ms 未续期、调度命令超过 40 ms 未刷新或超出联锁条件会切断输出。实机命令范围为大于 0 且不超过 600 rpm，30、300、600 rpm 各做过一次短测。软件相电流保护为 1 A，和电源输入限流分开。
+
+默认 30 rpm。第二参数指定测试档位，例如 `validate_link('trial',300)` 或 `validate_link('trial',600)`。每次调用都会独立启动。请从低速验证，每档完成后等轴系停稳，核对记录再决定是否继续。到时关闭 PWM 后轴系会滑行。CSV 位于 models/build/trial_转速.csv。
 
 脚本先写 CSV，再判断验收条件。出现稳速断言时可单独执行以下命令重画数据，**不会重新启动电机**。
 
 ```matlab
 addpath('tools')
-plot_bench
+plot_bench  % 默认 30 rpm 的记录
+% plot_bench('models/build/trial_600.csv')
 ```
 
 输出为 models/build/bench.png。查看 [实测结果](BENCH.md) 了解状态、故障和验收标准。发生故障先停止、切断驱动电源并排查。Mode 回到 0 时会清除本次状态，请保存故障时刻的 CSV。

@@ -1,0 +1,15 @@
+# 版本定位
+
+| 版本 | 适用场景 | 固件关系 |
+| --- | --- | --- |
+| [V1.2](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) | 单 SLX，M1 编码器调速 30、300、600 rpm 限时实测 | 需要新版 HEX 和 ELF |
+| [V1.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) | 单 SLX，验证 Normal 与 External 切换 | 与 V1.0 共用固件 |
+| [V1.0](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) | 三模型，通信和首次 30 rpm 接管基线 | 速度波动较大 |
+
+## V1.2 · 2026-12-15
+
+1. 算法提交 66d3b0d。沿用 C2000 Kinco200W 的 3 极对、2500 线、Rs、Ld、Lq 和线间峰值 Ke。参考工程采用 800 Hz 电流带宽。CMFOC 按 600 Hz 初值，Kp = 2πfL，Ki = 2πfRs，分别在 d 和 q 轴使用实际电感。20 kHz 快环、1 kHz 速度环不变。速度 PI 改为 0.014 A/rpm、0.36 A/(rpm·s)，积分限幅 ±0.65 A，Iq 限幅 ±0.72 A，速度滤波新采样权重从 0.12 改为 0.30。
+2. 600 rpm 下估算相反电势峰值为 11.9557 × 0.6 / √3 ≈ 4.14 V。每轴电压限幅从 2.8 调至 6.5 V，调制跨度上限 0.54，输出检查范围 22% 至 78%。闭环分段加速，转速保护跟随内部斜坡，取 110 rpm 与斜坡值加 75 rpm 中的较大值。最大行程 31 圈，Z 增量上限 32。保持 1 A 相电流保护、5.5 s 定时、心跳和 M2 禁驱。
+3. 回归与发布记录见 [实测报告](docs/BENCH.md)。尚未验证长时间运行、反转或 M2 主动加载。升级与回退均需同时切换源码、HEX 和 ELF，重新生成本机 XCP 信息。不要仅凭连接成功判断参数版本。
+
+后续版本分别记录算法提交、验证条件、未通过项目、二进制校验和及 Git 标签。
