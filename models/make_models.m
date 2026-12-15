@@ -79,7 +79,7 @@ note(m,30,10,'CMFOC 3.1   |   M1  ·  Kinco 200 W   |   XCP 实验台   ·   1 k
 note(m,30,60,'Mode   0 只采集    1 板载仿真    2 限时实机（需要脚本心跳）      Speed rpm 为在线给定。M2 禁止输出。',11);
 src={'Mode','Speed rpm','Lease','Test word'};
 dst={'ModeCmd','SpeedCmd','LeaseCmd','EchoCmd'};
-desc={'初始为 0，实机需从 0 重新使能','虚拟 0～400，实机 0～60 rpm','仅由试验脚本递增，停止刷新即撤销驱动','写入回读测试，独立于速度和控制'};
+desc={'初始为 0，实机需从 0 重新使能','虚拟 0～600，实机 1～600 rpm','仅由试验脚本递增，停止刷新即撤销驱动','写入回读测试，独立于速度和控制'};
 for k=1:4
     y=120+76*(k-1);
     op(m,'Constant',src{k},{},'Value',num2str(30*(k==2)),'OutDataTypeStr','single','SampleTime','0.001','Position',[72 y 165 y+36],'BackgroundColor',blue());

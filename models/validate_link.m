@@ -1,8 +1,12 @@
-function data=validate_link(test)
+function data=validate_link(test,target)
 % 静止采样和虚拟电机均无物理驱动。实机入口需明确调用，完成后自动停止。
 if nargin<1,test='idle';end
 assert(any(strcmp(test,{'idle','virtual','hand','trial'})),'请使用完整的实验名称');
 test=char(test);
+if nargin<2,target=30;end
+assert(isscalar(target) && any(target==[30 150 300 450 600]) && (target==30 || strcmp(test,'trial')));
+label=test;
+if strcmp(test,'trial'),label=sprintf('trial_%d',target);end
 % 仅允许完整的试转命令，避免缩写造成误操作。
 m='CM31_M1_XCP';folder=fileparts(mfilename('fullpath'));
 assert(~bdIsLoaded(m),'请先保存并关闭 XCP 模型。');
@@ -15,7 +19,7 @@ open_system(fullfile(folder,[m '.slx']));
 cleanup=onCleanup(@() close_test(m));
 args=get_param(m,'ExtModeMexArgs');
 set_param(m,'ExtModeMexArgs',['1' args(2:end)]);
-protocol=fullfile(folder,'build',[test '-protocol.log']);
+protocol=fullfile(folder,'build',[label '-protocol.log']);
 if isfile(protocol),delete(protocol);end
 sldiagviewer.diary(protocol);
 previous=Simulink.sdi.getAllRunIDs;
@@ -36,7 +40,7 @@ elseif strcmp(test,'virtual')
     write('Speed rpm',30);pause(2);
     write('Mode',0);pause(.8);
 elseif strcmp(test,'trial')
-    write('Speed rpm',30);write('Mode',2);
+    write('Speed rpm',target);write('Mode',2);
     for k=1:65
         write('Lease',k);pause(.085);
     end
@@ -67,7 +71,7 @@ t=trace.Time(:);
 if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,20,[]).';end
 data=double(data);
 names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','VirtualIa_A'};
-writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[test '.csv']));
+writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[label '.csv']));
 dt=diff(t);
 fprintf('%s %d frames %.2f Hz max gap %.2f ms, bus %.2f..%.2f V, current peak %.3f A, peak %.2f us, errors %g\n',test,numel(t),1/mean(dt),max(dt)*1000,min(data(:,7)),max(data(:,7)),max(abs(data(:,8:9)),[],'all'),max(data(:,16)),max(data(:,17)));
 fprintf('PWM %s state %s faults %s, raw count %d..%d change %+d Z %+d rpm %.1f..%.1f\n',mat2str(unique(data(:,15)).'),mat2str(unique(data(:,13),'stable').'),mat2str(unique(data(:,14)).'),min(data(:,5)),max(data(:,5)),data(end,5)-data(1,5),data(end,6)-data(1,6),min(data(:,4)),max(data(:,4)));
@@ -92,10 +96,15 @@ case 'virtual'
     assert(max(data(steady,20))>0.9*target && min(data(steady,20))< -0.9*target);
 case 'trial'
     q=data(:,1)==2 & data(:,13)==8 & data(:,15)==1;
-    within=nnz(q & abs(data(:,3)-30)<5);
-    fprintf('Closed loop %d samples, within 5 rpm %d\n',nnz(q),within);
-    assert(nnz(q)>800 && any(data(:,13)==9),'未完成 30 rpm 实机试验');
-    assert(within>450,'已进入闭环，但稳速未达标。请查看 models/build/trial.csv。');
+    ix=find(q);
+    assert(nnz(q)>800 && any(data(:,13)==9),'未完成实机试验');
+    ix=ix(end-399:end);
+    rpm=abs(data(ix(end),5)-data(ix(1),5))*60/cfg.CPR/(t(ix(end))-t(ix(1)));
+    v=data(ix,3);
+    fprintf('Last 0.8 s: count %.2f, feedback %.2f +/- %.2f, iq %.3f, peak ref %.3f A\n',rpm,mean(v),std(v),mean(data(ix,11)),max(abs(data(q,12))));
+    tol=max(5,0.025*target);
+    if target==30,assert(nnz(q & abs(data(:,3)-30)<5)>450,'低速误差带样本不足');end
+    assert(abs(rpm-target)<tol && std(v)<tol,'稳速未通过，请检查 trial CSV');
 end
 fprintf('PASS %s\n',test);
 end

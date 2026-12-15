@@ -100,7 +100,9 @@ static void run_step(bool real, uint32_t count)
         } else {bad_bus=0;}
         if (fabsf(mon.ia)>=CM31_TRIPA || fabsf(mon.ib)>=CM31_TRIPA ||
             fabsf(mon.ia+mon.ib)>=CM31_TRIPA) {stop(PHASE_OC);return;}
-        if (fabsf(mon.actual_rpm)>110 || abs((int32_t)(count-start_count))>CPR*6) {stop(SPEED);return;}
+        /* Limit follows the ramp. Preserve the original alignment envelope. */
+        float ceiling=fmaxf(110.0f,ref+75.0f);
+        if (fabsf(mon.actual_rpm)>ceiling || abs((int32_t)(count-start_count))>CPR*31) {stop(SPEED);return;}
         if (bsp_temp_get_c10(0)>750 || bsp_temp_get_c10(0)<0) {stop(THERMAL);return;}
         /* 1.10 s ramp/hold on d. Move the d-axis by 180 electrical degrees
            to measure sign, then capture a second zero before closing speed. */
@@ -141,13 +143,14 @@ static void run_step(bool real, uint32_t count)
         U[2]=24; mon.sim_ia=U[0]; mon.rpm=sim_rad*(60/(2*PI_F));
     }
     bool closed=mon.state==CLOSED;
-    float change=real?0.002f:0.01f;
+    /* Slow initial torque transfer, then 340 rpm/s, including deceleration. */
+    float change=real?(age<56000U?0.005f:0.017f):0.01f;
     if(closed){ref+=fmaxf(-change,fminf(change,cmd.rpm-ref));}
     U[3]=theta; U[4]=mon.rpm; U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
     CM31_M1_FOC_step();
     mon.id=Y.CurrentDQ[0]; mon.iq=Y.CurrentDQ[1]; mon.iqref=Y.IqRefA;
     for(unsigned i=0;i<3;i++) {
-        if(!(Y.DutyABC[i]>=0.34f && Y.DutyABC[i]<=0.66f)){stop(BAD_VALUE);return;}
+        if(!(Y.DutyABC[i]>=0.22f && Y.DutyABC[i]<=0.78f)){stop(BAD_VALUE);return;}
     }
     if(real){
         if(!bsp_bridge_check_write_window(0,NULL,NULL)){stop(TIMING);return;}
@@ -169,7 +172,7 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
     if(adc_count%20==0){
         int32_t diff=(int32_t)(count-last_count);
         last_count=count;
-        mon.actual_rpm+=0.12f*((float)diff*(60000.0f/CPR)-mon.actual_rpm);
+        mon.actual_rpm+=0.30f*((float)diff*(60000.0f/CPR)-mon.actual_rpm);
     }
     if(!s->adc_pair_ok){stop(ADC_BAD);return;}
     if(mon.calibrated<BSP_OFFSET_SAMPLES){
@@ -202,9 +205,9 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
         mon.state=mon.mode==PHYSICAL?ALIGN:CLOSED;
         armed=true;
     }
-    if(cmd.mode!=(float)mon.mode || !(cmd.rpm>=0 && cmd.rpm<=400)){stop(BAD_VALUE);return;}
+    if(cmd.mode!=(float)mon.mode || !(cmd.rpm>=0 && cmd.rpm<=CM31_MAXRPM)){stop(BAD_VALUE);return;}
     if(mon.mode==PHYSICAL && (s->interval_ticks<8000 || s->interval_ticks>12000 ||
-        mon.z-last_z>8U)){stop(TIMING);return;}
+        mon.z-last_z>32U)){stop(TIMING);return;}
     run_step(mon.mode==PHYSICAL,count);
     const uint32_t elapsed=bsp_dwt_cycles()-entry;
     if(elapsed>mon.peak){mon.peak=elapsed;}

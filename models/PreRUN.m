@@ -13,23 +13,24 @@ cfg.Inertia = 2*2.6450e-5;         % 两台电机的估算总惯量 [kg·m²]，
 cfg.Drag = 2*3.1136e-4;            % 估算总粘性摩擦 [N·m·s/rad]，仅虚拟对象
 cfg.Timing.Fast = 50e-6;           % 快环 20 kHz [s]
 cfg.Timing.Speed = 1e-3;           % 速度环 1 kHz [s]
-cfg.Speed.Kp = 0.004;              % 比例 [A/rpm]
-cfg.Speed.Ki = 0.055;              % 积分 [A/(rpm·s)]
+cfg.Speed.Kp = 0.014;              % 比例 [A/rpm]
+cfg.Speed.Ki = 0.36;              % 积分 [A/(rpm·s)]
 cfg.Speed.IqFeedforward = 0;       % 摩擦前馈 [A]
-cfg.Speed.IqMax = 0.60;            % 速度环电流上限 [A]
-cfg.Speed.IntegralMin = -0.30;     % 积分下限 [A]
-cfg.Speed.IntegralMax = 0.30;      % 积分上限 [A]
-cfg.Current.Kpd = 1.16;            % d 轴比例 [V/A]
-cfg.Current.Kid = 1257;            % d 轴积分 [V/(A·s)]
-cfg.Current.Kpq = 1.16;            % q 轴比例 [V/A]
-cfg.Current.Kiq = 1257;            % q 轴积分 [V/(A·s)]
-cfg.Current.VoltageLimit = 2.8;    % 每轴限压 [V]
-cfg.Current.MaxDutySpread = 0.28;  % 最大三相占空比跨度
+cfg.Speed.IqMax = 0.72;            % 速度环电流上限 [A]
+cfg.Speed.IntegralMin = -0.65;     % 积分下限 [A]
+cfg.Speed.IntegralMax = 0.65;      % 积分上限 [A]
+cfg.Current.BandwidthHz = 600;     % 电流环目标带宽 [Hz]，C2000 参考值 800
+cfg.Current.Kpd = 2*pi*cfg.Current.BandwidthHz*cfg.Ld;            % d 轴比例 [V/A]
+cfg.Current.Kid = 2*pi*cfg.Current.BandwidthHz*cfg.Rs;            % d 轴积分 [V/(A·s)]
+cfg.Current.Kpq = 2*pi*cfg.Current.BandwidthHz*cfg.Lq;            % q 轴比例 [V/A]
+cfg.Current.Kiq = 2*pi*cfg.Current.BandwidthHz*cfg.Rs;            % q 轴积分 [V/(A·s)]
+cfg.Current.VoltageLimit = 6.5;    % 每轴限压 [V]
+cfg.Current.MaxDutySpread = 0.54;  % 最大三相占空比跨度
 cfg.AlignA = 0.70;                 % 实机定位电流 [A]
 cfg.TripA = 1.0;                   % 每相软件保护 [A]，与电源输入电流不同
-cfg.MaxRpm = 60;                   % 实机正转命令上限 [rpm]
+cfg.MaxRpm = 600;                   % 实机正转命令上限 [rpm]
 cfg.TrialMs = 5500;                % 单次低速实机测试最长时间，含校准 [ms]
-assert(cfg.CPR==10000 && cfg.PolePairs==3 && cfg.TripA<=1.0 && cfg.AlignA<=0.70 && cfg.MaxRpm<=60 && cfg.TrialMs<=6000);
+assert(cfg.CPR==10000 && cfg.PolePairs==3 && cfg.TripA<=1.0 && cfg.AlignA<=0.70 && cfg.MaxRpm<=600 && cfg.TrialMs<=6000);
 assert(cfg.Timing.Fast==50e-6 && cfg.Timing.Speed==1e-3);
 assignin('base','FOC',rmfield(cfg,'Port'));
 end
