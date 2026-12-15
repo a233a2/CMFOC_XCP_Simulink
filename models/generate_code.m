@@ -24,22 +24,30 @@ Simulink.SubSystem.copyContentsToBlockDiagram([top '/离线闭环/双环 FOC'],c
 if strcmp(ctrl,loadCtrl)
     % M2 与 M1 共用双轴电流环。第六路改为带符号的 Iq 指令，不使用速度调节器。
     p=[ctrl '/速度控制环路'];
-    Simulink.SubSystem.deleteContents(p);
-    for k=1:3
-        add_block('built-in/Inport',[p '/u' num2str(k)],'Port',num2str(k));
-        if k>1
-            add_block('built-in/Terminator',[p '/t' num2str(k)]);
-            add_line(p,['u' num2str(k) '/1'],['t' num2str(k) '/1']);
-        end
+    % 保留外部端口及其连线，避免重建 Inport 时丢失输入。
+    lines=find_system(p,'FindAll','on','SearchDepth',1,'Type','line');
+    for h=lines(:)',if ishandle(h),delete_line(h);end,end
+    blocks=find_system(p,'SearchDepth',1,'Type','Block');
+    for k=2:numel(blocks)
+        if ~ismember(get_param(blocks{k},'BlockType'),{'Inport','Outport'}),delete_block(blocks{k});end
     end
-    add_block('built-in/Outport',[p '/Iq']);
-    add_line(p,'u1/1','Iq/1');
+    add_line(p,'给定 rpm/1','Iq 参考 A/1');
+    for name={'反馈 rpm','闭环许可'}
+        add_block('built-in/Terminator',[p '/未使用' name{1}]);
+        add_line(p,[name{1} '/1'],['未使用' name{1} '/1']);
+    end
+    h=get_param(p,'PortHandles');
+    assert(all(get_param(h.Inport(1),'Line')~=-1) && get_param(h.Outport,'Line')~=-1);
 end
 end
 for model={'CM31_M1_FOC',loadCtrl,top}
     m=model{1};
     slbuild(m);
     path=fullfile(folder,'build','generated',[m '_ert_rtw']);
+    if strcmp(m,loadCtrl)
+        srcText=fileread(fullfile(path,[m '.c']));
+        assert(contains(srcText,'CM31_M2_FOC_U.Signals[5]'),'M2 转矩给定未生成');
+    end
     info=load(fullfile(path,'buildInfo.mat'),'buildInfo').buildInfo;
     src=replace(string(info.getSourceFiles(true,true)),'$(START_DIR)',fileparts(path));
     inc=replace(string(info.getIncludePaths(true)),'$(START_DIR)',fileparts(path));

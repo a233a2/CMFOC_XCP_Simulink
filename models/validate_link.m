@@ -57,7 +57,10 @@ elseif any(strcmp(test,{'cycle','align','dyno'}))
             x=toc(clockStart);
             if mode==5
                 amps=0.10*(x>=4.5 && x<5.5)+0.20*(x>=6.5 && x<7.5);
-                if amps~=prev,write('Load A',amps);prev=amps;end
+                if amps~=prev
+                    set_param([m '/Load A'],'Value',sprintf('single(%.2f)',amps));
+                    prev=amps;
+                end
             end
             pause(.06);
         end
