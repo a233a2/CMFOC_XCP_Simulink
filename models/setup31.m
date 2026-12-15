@@ -14,6 +14,8 @@ if strcmp(m,'CM31_M1_XCP')
     args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(elf,'''',''''''));
     set_param(m,'SimulationMode','external','ExtModeMexArgs',args,'ExtModeArmWhenConnect','on', ...
      'ExtModeLogAll','on','ExtModeTrigMode','normal','ExtModeSendContiguousSamples','off','ReturnWorkspaceOutputs','off');
+    set_param([m '/离线闭环'],'Commented','on');
+    set_param(m,'FixedStep','0.001','StopTime','inf');
     set_param([m '/Mode'],'Value','0');
     set_param([m '/Lease'],'Value','0');
 end

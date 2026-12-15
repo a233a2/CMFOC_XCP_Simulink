@@ -1,30 +1,77 @@
 function make_models(replace)
 % 可选的源码重建。普通二次开发直接修改 SLX，用 build.ps1 生成新目标。
 folder=fileparts(mfilename('fullpath'));
-for m={'CM31_M1_FOC','CM31_M1_XCP'}
-    model=m{1};
-    file=fullfile(folder,[model '.slx']);
-    assert(~bdIsLoaded(model) && (~isfile(file)||(nargin==1 && replace)),'先关闭并备份已编辑的 SLX。');
-    new_system(model);
-    set_param(model,'SystemTargetFile','ert.tlc','TargetLang','C', ...
-       'SolverType','Fixed-step','Solver','FixedStepDiscrete','EnableMultiTasking','off', ...
-       'ProdHWDeviceType','ARM Compatible->ARM Cortex-M','GenCodeOnly','on','StopTime','inf', ...
-       'GenerateSampleERTMain','on','TargetOS','BareBoardExample', ...
-       'ZeroInternalMemoryAtStartup','on','ZeroExternalMemoryAtStartup','on', ...
-       'PostLoadFcn','addpath(fileparts(get_param(bdroot,''FileName''))); setup31(bdroot);');
-    if strcmp(model,'CM31_M1_FOC')
-        set_param(model,'FixedStep','0.00005','DefaultParameterBehavior','Inlined','SignalLogging','off');
-        foc(model);
-    else
-        set_param(model,'FixedStep','0.001','DefaultParameterBehavior','Tunable','ExtMode','on');
-        c=getActiveConfigSet(model);
-        set_param(c,'ExtModeTransport',3);
-        assert(coder.internal.xcp.isXCPOnSerialTarget(c));
-        set_param(c,'ExtModeAutomaticAllocSize','on');
-        supervisor(model);
-    end
-    finish(model); save_system(model,file);close_system(model,0);
+model='CM31_M1_XCP';
+file=fullfile(folder,[model '.slx']);
+assert(~bdIsLoaded(model) && (~isfile(file)||(nargin==1 && replace)),'先关闭并备份已编辑的 SLX。');
+new_system(model);
+set_param(model,'SystemTargetFile','ert.tlc','TargetLang','C', ...
+   'SolverType','Fixed-step','Solver','FixedStepDiscrete','EnableMultiTasking','off', ...
+   'ProdHWDeviceType','ARM Compatible->ARM Cortex-M','GenCodeOnly','on','StopTime','inf', ...
+   'GenerateSampleERTMain','on','TargetOS','BareBoardExample', ...
+   'ZeroInternalMemoryAtStartup','on','ZeroExternalMemoryAtStartup','on', ...
+   'PostLoadFcn','addpath(fileparts(get_param(bdroot,''FileName''))); setup31(bdroot);', ...
+   'InitFcn','cm31_mode(''sync'')');
+set_param(model,'FixedStep','0.001','DefaultParameterBehavior','Tunable','ExtMode','on');
+c=getActiveConfigSet(model);
+set_param(c,'ExtModeTransport',3);
+assert(coder.internal.xcp.isXCPOnSerialTarget(c));
+set_param(c,'ExtModeAutomaticAllocSize','on');
+supervisor(model);
+loop=createSubsystem(model,'离线闭环',orange());
+normal_loop(loop);
+set_param(loop,'Position',[520 550 747 650],'ContentPreviewEnabled','on','Commented','on','FontSize','13');
+button(model,807,15,'Normal  离线仿真','normal',orange());
+button(model,1066,15,'External  外部模式','external',blue());
+button(model,1325,15,'打开双环 FOC','foc',green());
+finish(model);save_system(model,file);close_system(model,0);
 end
+
+function normal_loop(m)
+folder=fileparts(mfilename('fullpath'));
+add_block('built-in/Step',[m '/给定 rpm'],'Time','1','Before','30','After','60','SampleTime','0.00005','Position',[32 260 100 300]);
+add_block('built-in/Step',[m '/负载 Nm'],'Time','2','Before','0','After','0.005','SampleTime','0.00005','Position',[32 355 100 395]);
+add_block('built-in/UnitDelay',[m '/PWM 延迟'],'InitialCondition','single([0.5 0.5 0.5])','SampleTime','0.00005','Position',[32 165 100 205]);
+p=[m '/双机等效 PMSM'];
+add_block('simulink/User-Defined Functions/MATLAB Function',p,'Position',[193 132 456 417],'BackgroundColor','[1 0.91 0.78]');
+c=find(sfroot,'-isa','Stateflow.EMChart','Path',p);
+c.Script=fileread(fullfile(folder,'bench_plant.m'));
+a=find(c,'-isa','Stateflow.Data','Name','FOC');a.Scope='Parameter';
+a=find(c,'-isa','Stateflow.Data','Name','x');a.Props.Array.Size='[9 1]';a.DataType='single';
+add_block('built-in/Reshape',[m '/九路采样'],'OutputDimensionality','1-D array','Position',[550 165 605 205]);
+ctrl=createSubsystem(m,'双环 FOC',green());
+foc(ctrl);
+set_param(ctrl,'Position',[710 130 942 240],'FontSize','13','FontWeight','bold');
+for i=1:3
+    src={'PWM 延迟','给定 rpm','负载 Nm'};
+    add_line(m,[src{i} '/1'],sprintf('双机等效 PMSM/%d',i),'autorouting','on');
+end
+add_line(m,'双机等效 PMSM/1','九路采样/1','autorouting','on');
+add_line(m,'九路采样/1','双环 FOC/1','autorouting','on');
+add_block('built-in/Goto',[m '/发送'],'GotoTag','PWM','Position',[1080 138 1190 162],'ShowName','off');
+add_block('built-in/From',[m '/读取'],'GotoTag','PWM','Position',[-138 173 -28 197],'ShowName','off');
+add_line(m,'双环 FOC/1','发送/1','autorouting','on');add_line(m,'读取/1','PWM 延迟/1');
+for k=1:4
+    src={'双机等效 PMSM/2','双机等效 PMSM/3','双环 FOC/2','双环 FOC/3'};
+    name={'轴速 rpm','ia A','Id Iq A','Iq 给定 A'};
+    tags={'Rpm','Ia','IdIq','IqRef'};
+    x=[724 724 1115 1115];y=[280 375 280 375];
+    add_block('built-in/Scope',[m '/' name{k}],'Position',[x(k) y(k)-18 x(k)+42 y(k)+18]);
+    l=add_line(m,src{k},[name{k} '/1'],'autorouting','on');
+    set_param(l,'Name',tags{k});set_param(get_param(l,'SrcPortHandle'),'DataLogging','on');
+end
+a=Simulink.Annotation(m,'CMFOC 3.1   |   Kinco 200 W 对拖等效对象   ·   Normal 离线仿真');a.FontSize=16;a.Position=[-120 10];
+a=Simulink.Annotation(m,'初始 30 rpm，1 s 切换到 60 rpm，2 s 加载 0.005 N·m。绿色子系统同时用于固件生成。');a.FontSize=11;a.Position=[-120 69];
+button(m,955,15,'切至外部模式','external',blue());
+finish(m);
+end
+
+function button(m,x,y,label,action,color)
+a=Simulink.Annotation(m,label);
+a.ClickFcn=sprintf('cm31_mode(''%s'')',action);
+a.FontSize=13;a.FontWeight='bold';a.ForegroundColor='[0.05 0.22 0.35]';
+a.BackgroundColor=color;a.HorizontalAlignment='center';a.VerticalAlignment='middle';
+a.FixedWidth='on';a.FixedHeight='on';a.Position=[x y x+222 y+32];
 end
 
 function supervisor(m)
@@ -65,7 +112,7 @@ for i=1:numel(idx)
     note(m,1210,y-10,legend{i},10);
 end
 note(m,30,790,'通道 7 为实测母线电压 [V]。双击右侧 Scope 或打开 SDI 检查 M1_FRAME。',11);
-note(m,30,830,'算法入口为同目录 CM31_M1_FOC.slx，实机与虚拟对象共用相同的控制器。',11);
+note(m,30,830,'点击页首切换模式后运行。外部模式下离线闭环置灰，板端运行同一份双环 FOC。',11);
 end
 
 function foc(m)

@@ -18,7 +18,7 @@ try {
  $top=Get-Content models/build/CM31_M1_XCP.json -Raw | ConvertFrom-Json
  $foc=Get-Content models/build/CM31_M1_FOC.json -Raw | ConvertFrom-Json
  foreach ($name in 'CM31_M1_FOC','CM31_M1_XCP'){
-   foreach ($file in "models/$name.slx",'models/PreRUN.m','models/setup31.m'){
+   foreach ($file in 'models/CM31_M1_XCP.slx','models/PreRUN.m','models/setup31.m','models/cm31_mode.m','models/generate_code.m'){
       if ((Get-Item $file).LastWriteTimeUtc -gt (Get-Item "models/build/$name.json").LastWriteTimeUtc){throw 'Regenerate code after model or configuration changes'}
    }
  }

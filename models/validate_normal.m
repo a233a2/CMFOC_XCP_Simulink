@@ -1,10 +1,11 @@
 function rpm=validate_normal
 % R2024b 离线回归。1 s 切换转速，2 s 加载，三个窗口各取末 0.2 s。
-m='CM31_M1_Normal';
+m='CM31_M1_XCP';
 assert(~bdIsLoaded(m),'请先保存并关闭 Normal 模型');
 folder=fileparts(mfilename('fullpath'));
 load_system(fullfile(folder,[m '.slx']));
 cleanup=onCleanup(@() close_system(m,0));
+cm31_mode('normal');
 out=sim(m);
 s=out.logsout.get('Rpm').Values;
 rpm=zeros(1,3);

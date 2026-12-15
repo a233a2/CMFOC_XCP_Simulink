@@ -18,10 +18,10 @@
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.0 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [V1.1 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.0 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.1 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -56,7 +56,7 @@ generate_code
 .\build.ps1 -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'
 ```
 
-GccRoot 下应有 bin\arm-none-eabi-gcc.exe。检查 models/build/firmware 中的 HEX、ELF、fw.map 和 generate.log。只有在修改纯 C 代码且两份生成物均有效时，才可用 `-ReuseCode` 跳过生成。无需执行 make_models 或 make_normal，显式传入 true 会覆盖手工修改的 SLX。
+GccRoot 下应有 bin\arm-none-eabi-gcc.exe。检查 models/build/firmware 中的 HEX、ELF、fw.map 和 generate.log。只有在修改纯 C 代码且两份生成物均有效时，才可用 `-ReuseCode` 跳过生成。无需执行 make_models，显式传入 true 会覆盖手工修改的 SLX。
 
 ## 3. 烧录
 
@@ -69,7 +69,16 @@ OpenOcdRoot 下应同时有 bin/openocd.exe 与 openocd/scripts。先探测，�
 
 脚本核验 Flash 后复位并恢复运行。固件上电等待主机，M1 与 M2 默认关闭。若出现 unknown flash driver，需使用带 GD32F527 支持的 OpenOCD。仅替换 cfg 无法增加 flash 驱动。
 
-## 4. 进入 External Mode
+## 4. 单文件切换
+
+在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.1 的默认 HEX 与 V1.0 相同，原板未修改固件和参数时可跳过烧录。
+
+- **离线**。点击橙色「Normal 离线仿真」，在离线闭环中点运行。默认 3 s，步长 50 μs。双击「给定 rpm」和「负载 Nm」修改阶跃。查看此页四个 Scope，首页的 XCP 监控在离线时没有板端数据。
+- **外部**。仿真停止后点击「切至外部模式」，返回首页。监控步长 1 ms，离线闭环会置灰以排除仿真对象，板端仍使用由其中的 FOC 子系统生成的控制器。外部实验改首页 Speed rpm。切回离线前先停止并断开连接。
+- **修改控制器**。首页绿色「打开双环 FOC」可直接进入唯一的控制算法。改动后保存整个 SLX，先在 Normal 下验证，再关闭模型，按第 2 节 B 重新生成固件。普通的模式切换不需要重编译。
+- 推荐使用模型上的入口，同步切换页面、时间和步长。若使用命令行，打开模型后执行 `cm31_mode('normal')`、`cm31_mode('external')` 或 `cm31_mode('foc')`。
+
+### External Mode 首次连接
 
 1. 关闭占用串口的串口助手、其他 MATLAB 会话及上位机。在 [PreRUN.m](../models/PreRUN.m) 中填写实际的 `cfg.Port`。仅更改 COM 号时保存并重开模型即可，波特率要与板端一致。
 2. MATLAB 当前目录切到本工程根目录。避免与旧工程的同名 PreRUN.m 共用搜索路径。可运行 `which PreRUN -all` 核对。不要把 build 缓存递归加入路径。

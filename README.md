@@ -1,23 +1,26 @@
-# CMFOC_XCP_Simulink_V1.0
+# CMFOC_XCP_Simulink_V1.1
 
-面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。首版仅驱动 M1，M2 与 M1 刚性连接，随轴被动旋转。
+面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。当前仅驱动 M1，M2 与 M1 刚性连接，随轴被动旋转。
 
-**当前验证范围**　Normal 仿真、静止通信、板载虚拟电机和在线改参已通过。实机已进入速度闭环并转过约一圈，30 rpm 稳速验收尚未通过。真实输出限时 5.5 s，包含定位及辨向。本版用于调试，暂不支持持续带载或主动对拖。
+**当前验证范围**　Normal 仿真、静止通信、板载虚拟电机和在线改参已通过。V1.0 实机已进入速度闭环并转过约一圈，30 rpm 稳速验收尚未通过。真实输出限时 5.5 s，包含定位及辨向。本版用于调试，暂不支持持续带载或主动对拖。
 
-[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0)
+[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1)
 
-## 从哪里开始
+## 只需打开一个模型
 
-| 目的 | 打开文件 | 说明 |
-| --- | --- | --- |
-| 不接板，先看速度和相电流 | [CM31_M1_Normal.slx](models/CM31_M1_Normal.slx) | 引用同一份 FOC，30 → 60 rpm，2 s 加入 0.005 N·m 负载 |
-| 修改算法 | [CM31_M1_FOC.slx](models/CM31_M1_FOC.slx) | 原生模块实现 Clarke、Park、速度 PI、dq 电流 PI、逆 Park、SVPWM |
-| 连接板卡，在线改速 | [CM31_M1_XCP.slx](models/CM31_M1_XCP.slx) | 1 kHz 监控，500 Hz 上传，打开默认禁用驱动 |
-| 改串口、电机参数、PI | [PreRUN.m](models/PreRUN.m) | 中文逐项说明，加载模型时自动调用，工作区结构体为 FOC |
+双击 [CM31_M1_XCP.slx](models/CM31_M1_XCP.slx)，在首页选择入口。打开时默认 External，Mode 和 Lease 均为 0。入口只负责切换和导航，点击后再运行。切换前请先停止并断开 XCP。
+
+| 首页入口 | 操作 |
+| --- | --- |
+| Normal 离线仿真 | 进入「离线闭环」，点运行观察轴速、ia、Id/Iq。给定从 30 切到 60 rpm，2 s 加入 0.005 N·m 负载。右上角可切回外部模式 |
+| External 外部模式 | 进入 1 kHz 监控面板，连接板卡后 500 Hz 上传。Mode=0 只采集，Mode=1 运行板载虚拟对象，Mode=2 需专用脚本续期 |
+| 打开双环 FOC | 进入「离线闭环 / 双环 FOC」，修改 Clarke、Park、速度 PI、dq 电流 PI、逆 Park 和 SVPWM |
+
+[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.1 从同一份双环子系统生成固件，不需要另存控制器 SLX。已烧录原版 V1.0 且参数未改的板子可继续使用，换目录首次连接前按教程生成本机构建信息。
 
 ![FOC 控制器](docs/CM31_M1_FOC.png)
 
-ADC 以 20 kHz 触发控制器，速度环每 20 步更新一次。电流和速度双环均由模型生成。板端 [axis.c](firmware/axis.c) 负责采样、编码器角度、定位、辨向、给定斜坡、联锁和虚拟对象，[main.c](firmware/main.c) 调度外部模式会话，[rtiostream_gd32.c](firmware/rtiostream_gd32.c) 承载串口 DMA 收发。XCP 模型与控制算法分开编译，最后链接进同一个固件。
+ADC 以 20 kHz 触发控制器，速度环每 20 步更新一次。电流和速度双环均由模型生成。板端 [axis.c](firmware/axis.c) 负责采样、编码器角度、定位、辨向、给定斜坡、联锁和虚拟对象，[main.c](firmware/main.c) 调度外部模式会话，[rtiostream_gd32.c](firmware/rtiostream_gd32.c) 承载串口 DMA 收发。构建时从 SLX 提取控制器到内存，分别生成 20 kHz 控制器和 1 kHz XCP 监控代码，最后链接进同一个固件。
 
 ![外部模式面板](docs/CM31_M1_XCP.png)
 
@@ -28,7 +31,8 @@ ADC 以 20 kHz 触发控制器，速度环每 20 步更新一次。电流和速�
 ```matlab
 addpath('models')
 validate_normal
-open_system('CM31_M1_Normal')
+open_system('CM31_M1_XCP')
+cm31_mode('normal')
 ```
 
 ![离线仿真](docs/CM31_M1_Normal.png)
