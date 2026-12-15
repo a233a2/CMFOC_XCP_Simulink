@@ -17,7 +17,8 @@ try {
  $cfg=Get-Content models/build/config.json -Raw | ConvertFrom-Json
  $top=Get-Content models/build/CM31_M1_XCP.json -Raw | ConvertFrom-Json
  $foc=Get-Content models/build/CM31_M1_FOC.json -Raw | ConvertFrom-Json
- foreach ($name in 'CM31_M1_FOC','CM31_M1_XCP'){
+ $m2=Get-Content models/build/CM31_M2_FOC.json -Raw | ConvertFrom-Json
+ foreach ($name in 'CM31_M1_FOC','CM31_M2_FOC','CM31_M1_XCP'){
    foreach ($file in 'models/CM31_M1_XCP.slx','models/PreRUN.m','models/setup31.m','models/cm31_mode.m','models/generate_code.m'){
       if ((Get-Item $file).LastWriteTimeUtc -gt (Get-Item "models/build/$name.json").LastWriteTimeUtc){throw 'Regenerate code after model or configuration changes'}
    }
@@ -28,7 +29,7 @@ try {
     "#define CM31_$($key.ToUpperInvariant()) ($val)"
  }
  $hdr | Set-Content "$out/cm31_config.h" -Encoding ascii
- $includes=@('firmware','firmware/bsp','firmware/Drivers/CMSIS/Include','firmware/Drivers/CMSIS/GD32F527/Include','firmware/Drivers/GD32F527/Include',$out)
+ $includes=@('firmware','firmware/bsp','firmware/Drivers/CMSIS/Include','firmware/Drivers/CMSIS/GD32F527/Include','firmware/Drivers/GD32F527/Include',$out,'models/build/generated/CM31_M2_FOC_ert_rtw')
  $flags=@('-mcpu=cortex-m33','-mthumb','-mfpu=fpv5-sp-d16','-mfloat-abi=hard')
  $base=$flags+@('-O2','-fno-math-errno','-gdwarf-4','-ffunction-sections','-fdata-sections','-DGD32F527','-DHXTAL_VALUE=8000000U','-DCMFOC3_CLOCK_200M','-DCMFOC_HW_REV_31','-DCMFOC3_SENSORLESS_MODEL','-DCMFOC3_KINCO','-DXCP_CUSTOM_PLATFORM','-DEXTMODE_DISABLE_ARGS_PROCESSING','-DEXTMODE_DISABLEPRINTF','-DON_TARGET_WAIT_FOR_START=1','-DXCP_SERIAL_HEADER_FORMAT=4','-DXCP_SERIAL_TAIL_FORMAT=2')
  $base+=@($includes | ForEach-Object {"-I$_"})
@@ -42,14 +43,14 @@ try {
  }
  $sources=@(Get-ChildItem firmware,firmware/bsp,firmware/Startup -File | Where-Object {$_.Extension -in '.c','.S'} | ForEach-Object {$_.FullName})
  $sources+=@('adc','dbg','exti','fwdgt','gpio','misc','rcu','syscfg','timer'| ForEach-Object {"firmware/Drivers/GD32F527/Source/gd32f527_$_.c"})
- $sources+=@($top.sources + $foc.sources | Where-Object {(Split-Path $_ -Leaf) -notin 'ert_main.c','xcp_platform_default.c','rtiostream_serial.c','rt_main.c'})
+ $sources+=@($top.sources + $foc.sources + $m2.sources | Where-Object {(Split-Path $_ -Leaf) -notin 'ert_main.c','xcp_platform_default.c','rtiostream_serial.c','rt_main.c'})
  $seen=@{}
  $objects=foreach($src in $sources){
     $leaf=Split-Path $src -Leaf
     if($seen[$leaf]){throw "Duplicate source $leaf"}
     $seen[$leaf]=$true
     $obj="$out/obj/$leaf.o"
-    $meta=if ($leaf -in 'CM31_M1_FOC.c','axis.c'){$foc}else{$top}
+    $meta=if ($leaf -in 'CM31_M2_FOC.c','load_axis.c'){$m2}elseif ($leaf -in 'CM31_M1_FOC.c','axis.c'){$foc}else{$top}
     $args1=$base+@($meta.defines | Where-Object {$_ -notmatch '^-D(ON_TARGET_WAIT_FOR_START|HAVESTDIO|XCP_EXTMODE_RUN_BACKGROUND_FLUSH)(=|$)'})
     $args1+=@($meta.includes | ForEach-Object {"-I$_"})
     if($leaf -like '*.c'){$args1+='-std=c11'}

@@ -193,6 +193,11 @@ static void init_bridge_timer(unsigned axis_idx)
         __DSB();
         bsp_delay_ms(2);
     }
+    if (timer == TIMER7) {
+        gpio_af_set(GPIOA,GPIO_AF_3,GPIO_PIN_6);
+        gpio_mode_set(GPIOA,GPIO_MODE_AF,GPIO_PUPD_PULLUP,GPIO_PIN_6);
+        bsp_delay_ms(2);
+    }
     timer_break_config(timer, &brk);
     bsp_bridge_disable(axis_idx);
     init_bridge_pins(timer);
@@ -270,6 +275,7 @@ static void init_adcs(void)
     adc_interrupt_flag_clear(ADC1, ADC_INT_FLAG_EOIC);
     adc_interrupt_flag_clear(ADC2, ADC_INT_FLAG_EOIC);
 
+    adc_interrupt_enable(ADC0, ADC_INT_EOIC);
     adc_interrupt_enable(ADC1, ADC_INT_EOIC);
 
     NVIC_SetPriority(ADC_IRQn, 1U);
@@ -284,7 +290,7 @@ void bsp_pwm_adc_init(bsp_adc_axis_cb_t cb, uint32_t pwm_hz, uint16_t deadtime_n
     g_has_t1[1] = false;
     apply_cached_pwm_params(pwm_hz, deadtime_ns);
     init_bridge_timer(0U);
-    /* CM31 XCP never switches the M2 pins to alternate function. */
+    init_bridge_timer(1U);
     init_adcs();
 }
 
@@ -310,7 +316,7 @@ bool bsp_pwm_reconfigure(uint32_t pwm_hz, uint16_t deadtime_ns)
     g_has_t1[1] = false;
 
     init_bridge_timer(0U);
-    /* CM31 XCP never switches the M2 pins to alternate function. */
+    init_bridge_timer(1U);
     init_adcs();
     bsp_pwm_start_m1();
     return true;
@@ -318,7 +324,14 @@ bool bsp_pwm_reconfigure(uint32_t pwm_hz, uint16_t deadtime_ns)
 
 void bsp_pwm_start_m1(void)
 {
+    __disable_irq();
     TIMER_CTL0(TIMER0) |= TIMER_CTL0_CEN;
+    uint32_t t=bsp_dwt_cycles();
+    while(TIMER_CNT(TIMER0)<BSP_PWM_TOP-PWM_INTERLEAVE_LEAD){
+        if(bsp_dwt_cycles()-t>BSP_CORE_HZ/10000U){__enable_irq();return;}
+    }
+    TIMER_CTL0(TIMER7) |= TIMER_CTL0_CEN;
+    __enable_irq();
 }
 
 void bsp_pwm_adc_suspend_for_nvm(void)
@@ -352,7 +365,7 @@ void bsp_pwm_adc_resume_after_nvm(void)
 void bsp_bridge_enable(unsigned axis_idx)
 {
     if (axis_idx >= 2U) { return; }
-    if (axis_idx == 0U) { timer_primary_output_config(TIMER0, ENABLE); }
+    timer_primary_output_config(g_axis_timer[axis_idx], ENABLE);
 }
 
 void bsp_bridge_disable(unsigned axis_idx)
@@ -491,5 +504,6 @@ static void service_adc_axis(unsigned axis_idx)
 void ADC_IRQHandler(void)
 {
     service_adc_axis(0U);
+    service_adc_axis(1U);
 
 }

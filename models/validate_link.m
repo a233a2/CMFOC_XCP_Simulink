@@ -1,7 +1,7 @@
 function data=validate_link(test,target)
 % 静止采样和虚拟电机均无物理驱动。实机入口需明确调用，完成后自动停止。
 if nargin<1,test='idle';end
-assert(any(strcmp(test,{'idle','virtual','hand','trial','tune'})),'请使用完整的实验名称');
+assert(any(strcmp(test,{'idle','virtual','hand','trial','tune','cycle','align','dyno'})),'请使用完整的实验名称');
 test=char(test);
 if strcmp(test,'tune'),assert(nargin==1,'tune 使用固定的 300→450→300 rpm 序列');end
 if nargin<2,target=30;end
@@ -40,6 +40,29 @@ elseif strcmp(test,'virtual')
     write('Speed rpm',60);pause(2);
     write('Speed rpm',30);pause(2);
     write('Mode',0);pause(.8);
+elseif any(strcmp(test,{'cycle','align','dyno'}))
+    % 单个 XCP 会话。先撤销模式，再清除心跳，停稳后方可重新武装。
+    if strcmp(test,'cycle')
+        mode=3; durations=[11 5];
+    elseif strcmp(test,'align')
+        mode=4; durations=2.9;
+    else
+        mode=5; durations=8.7;
+    end
+    for duration=durations
+        write('Load A',0);write('Speed rpm',300);write('Mode',mode);
+        k=0;clockStart=tic;prev=0;
+        while toc(clockStart)<duration
+            k=k+1;write('Lease',k);
+            x=toc(clockStart);
+            if mode==5
+                amps=0.10*(x>=4.5 && x<5.5)+0.20*(x>=6.5 && x<7.5);
+                if amps~=prev,write('Load A',amps);prev=amps;end
+            end
+            pause(.06);
+        end
+        write('Mode',0);write('Lease',0);write('Load A',0);pause(1.5);
+    end
 elseif strcmp(test,'tune')
     % 物理试验。以第一帧心跳为起点，调速和续期都经原生 XCP 写入。
     write('Speed rpm',300);write('Mode',2);
@@ -84,9 +107,9 @@ for i=1:run.SignalCount
 end
 assert(exist('trace','var')==1,'M1_FRAME missing');
 t=trace.Time(:);
-if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,20,[]).';end
+if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,26,[]).';end
 data=double(data);
-names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','VirtualIa_A'};
+names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','VirtualIa_A','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready'};
 writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[label '.csv']));
 dt=diff(t);
 fprintf('%s %d frames %.2f Hz max gap %.2f ms, bus %.2f..%.2f V, current peak %.3f A, peak %.2f us, errors %g\n',test,numel(t),1/mean(dt),max(dt)*1000,min(data(:,7)),max(data(:,7)),max(abs(data(:,8:9)),[],'all'),max(data(:,16)),max(data(:,17)));
@@ -94,8 +117,11 @@ fprintf('PWM %s state %s faults %s, raw count %d..%d change %+d Z %+d rpm %.1f..
 assert(contains(txt,'EXT_MODEL_STOP') && contains(txt,'EXT_DISCONNECT_CONFIRMED'),'Native disconnect confirmation missing');
 assert(all(dt>0) && abs(1/mean(dt)-500)<15 && numel(t)>500);
 assert(all(isfinite(data),'all') && all(data(:,7)>22 & data(:,7)<26) && all(data(:,17)==0));
-assert(all(data(:,15)<=1) && data(end,15)==0);
-if ~ismember(test,{'trial','tune'}),assert(all(data(:,15)==0));end
+mask=1;
+if strcmp(test,'align'),mask=2;elseif strcmp(test,'dyno'),mask=3;end
+assert(all(ismember(data(:,15),[0 1 mask])) && data(end,15)==0);
+if strcmp(test,'align'),assert(~any(data(:,15)==1));end
+if ~ismember(test,{'trial','tune','cycle','align','dyno'}),assert(all(data(:,15)==0));end
 assert(all(data(:,14)==0),'检测到板端故障，请检查 CSV 的 Fault 列');
 switch test
 case 'idle'
@@ -110,6 +136,23 @@ case 'virtual'
     steady=data(:,1)==1 & data(:,2)==60 & abs(data(:,3)-60)<0.2;
     assert(nnz(steady)>300 && abs(mean(data(steady,11))/target-1)<0.08);
     assert(max(data(steady,20))>0.9*target && min(data(steady,20))< -0.9*target);
+case 'cycle'
+    on=data(:,15)==1;
+    starts=find(diff([false;on])==1);ends=find(diff([on;false])==-1);
+    assert(numel(starts)==2 && t(ends(1))-t(starts(1))>10 && t(starts(2))-t(ends(1))>1);
+    for i=1:2
+        assert(abs(mean(data(ends(i)-399:ends(i),3))-300)<5);
+        assert(all(abs(data(ends(i)+250:ends(i)+350,4))<3));
+    end
+    fprintf('M1 on %.3f s, %.3f s\n',t(ends)-t(starts));
+case 'align'
+    assert(any(data(:,15)==2) && any(data(:,13)==9 & data(:,26)==1));
+case 'dyno'
+    assert(any(data(:,15)==3) && ~any(data(:,15)==2));
+    for amp=[.1 .2]
+        ix=find(abs(data(:,23)-amp)<.001 & data(:,15)==3);
+        assert(numel(ix)>300 && abs(mean(data(ix,24))-amp)<.02);
+    end
 case 'tune'
     check_speed_steps(fullfile(folder,'build','tune.csv'));
 case 'trial'
