@@ -1,8 +1,9 @@
 function data=validate_link(test,target)
 % 静止采样和虚拟电机均无物理驱动。实机入口需明确调用，完成后自动停止。
 if nargin<1,test='idle';end
-assert(any(strcmp(test,{'idle','virtual','hand','trial'})),'请使用完整的实验名称');
+assert(any(strcmp(test,{'idle','virtual','hand','trial','tune'})),'请使用完整的实验名称');
 test=char(test);
+if strcmp(test,'tune'),assert(nargin==1,'tune 使用固定的 300→450→300 rpm 序列');end
 if nargin<2,target=30;end
 assert(isscalar(target) && any(target==[30 150 300 450 600]) && (target==30 || strcmp(test,'trial')));
 label=test;
@@ -39,6 +40,21 @@ elseif strcmp(test,'virtual')
     write('Speed rpm',60);pause(2);
     write('Speed rpm',30);pause(2);
     write('Mode',0);pause(.8);
+elseif strcmp(test,'tune')
+    % 物理试验。以第一帧心跳为起点，调速和续期都经原生 XCP 写入。
+    write('Speed rpm',300);write('Mode',2);
+    write('Lease',1);start=tic;k=1;stage=1;
+    while toc(start)<5.65
+        pause(.06);
+        k=k+1;write('Lease',k);
+        elapsed=toc(start);
+        if stage==1 && elapsed>=3.91
+            write('Speed rpm',450);stage=2;
+        elseif stage==2 && elapsed>=4.68
+            write('Speed rpm',300);stage=3;
+        end
+    end
+    write('Mode',0);write('Lease',0);pause(.8);
 elseif strcmp(test,'trial')
     write('Speed rpm',target);write('Mode',2);
     for k=1:65
@@ -79,7 +95,7 @@ assert(contains(txt,'EXT_MODEL_STOP') && contains(txt,'EXT_DISCONNECT_CONFIRMED'
 assert(all(dt>0) && abs(1/mean(dt)-500)<15 && numel(t)>500);
 assert(all(isfinite(data),'all') && all(data(:,7)>22 & data(:,7)<26) && all(data(:,17)==0));
 assert(all(data(:,15)<=1) && data(end,15)==0);
-if ~strcmp(test,'trial'),assert(all(data(:,15)==0));end
+if ~ismember(test,{'trial','tune'}),assert(all(data(:,15)==0));end
 assert(all(data(:,14)==0),'检测到板端故障，请检查 CSV 的 Fault 列');
 switch test
 case 'idle'
@@ -94,6 +110,8 @@ case 'virtual'
     steady=data(:,1)==1 & data(:,2)==60 & abs(data(:,3)-60)<0.2;
     assert(nnz(steady)>300 && abs(mean(data(steady,11))/target-1)<0.08);
     assert(max(data(steady,20))>0.9*target && min(data(steady,20))< -0.9*target);
+case 'tune'
+    check_speed_steps(fullfile(folder,'build','tune.csv'));
 case 'trial'
     q=data(:,1)==2 & data(:,13)==8 & data(:,15)==1;
     ix=find(q);
