@@ -58,7 +58,7 @@ elseif any(strcmp(test,{'cycle','align','dyno'}))
             if mode==5
                 amps=0.10*(x>=4.5 && x<5.5)+0.20*(x>=6.5 && x<7.5);
                 if amps~=prev
-                    set_param([m '/Load A'],'Value',sprintf('single(%.2f)',amps));
+                    set_param([m '/Load A'],'Value',sprintf('%.17g',double(single(amps))));
                     prev=amps;
                 end
             end
