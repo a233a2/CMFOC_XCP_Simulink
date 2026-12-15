@@ -1,12 +1,12 @@
-# CMFOC_XCP_Simulink_V1.2
+# CMFOC_XCP_Simulink_V1.2.1
 
 面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。当前仅驱动 M1，M2 与 M1 刚性连接，随轴被动旋转。
 
 **当前验证范围**　Normal 仿真、静止通信、板载虚拟电机和在线改参已通过。M1 实机已通过 30、300、600 rpm 单次限时测试。真实输出限时 5.5 s，包含定位及辨向。本版用于调试，暂不支持持续带载或主动对拖。
 
-[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2)
+[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1)
 
-[版本定位与改动](CHANGELOG.md)
+[300 → 450 → 300 rpm 在线调速实测](docs/BENCH.md) · [版本定位与改动](CHANGELOG.md)
 
 ![600 rpm 实测](docs/bench600.png)
 

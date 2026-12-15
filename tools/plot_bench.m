@@ -9,7 +9,11 @@ t=a.Time_s-a.Time_s(start);
 q=a.State==8 & a.Pwm==1 & a.Mode==2;
 assert(nnz(q)>2,'没有实机闭环段');
 j=find(q,1); k=find(q,1,'last');
-ix=find(q);ix=ix(max(1,end-399):end);
+ix=find(q);
+% 变速试验只统计末段给定的最后 0.2 s，避免把减速过程算作稳态。
+window=400;
+if any(diff(a.Command_rpm(ix))~=0),window=100;end
+ix=ix(max(1,end-window+1):end);
 rpm=(a.Count(ix(end))-a.Count(ix(1)))*60/10000/(t(ix(end))-t(ix(1)));
 fprintf('CLOSED %d / within 5 rpm %d, last %.3f s: mean %.2f by count, %.2f +/- %.2f rpm by feedback\n', ...
  nnz(q),nnz(q & abs(a.Feedback_rpm-a.Command_rpm)<5),t(k)-t(ix(1)),rpm,mean(a.Feedback_rpm(ix)),std(a.Feedback_rpm(ix)));

@@ -2,9 +2,14 @@
 
 | 版本 | 适用场景 | 固件关系 |
 | --- | --- | --- |
+| [V1.2.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1) | 单次闭环在线升降速 | 沿用 V1.2 的 HEX、ELF 和 SLX |
 | [V1.2](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) | 单 SLX，M1 编码器调速 30、300、600 rpm 限时实测 | 需要新版 HEX 和 ELF |
 | [V1.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) | 单 SLX，验证 Normal 与 External 切换 | 与 V1.0 共用固件 |
 | [V1.0](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) | 三模型，通信和首次 30 rpm 接管基线 | 速度波动较大 |
+
+## V1.2.1 · 2026-12-15
+
+主机测试提交 df9c242。新增 validate_link('tune') 在线调速与 check_speed_steps 离线分段验收。300 → 450 → 300 rpm 在同一闭环内通过，波形和验收窗口见 [测试报告](docs/BENCH.md)。不改变板端上限或运行时长。
 
 ## V1.2 · 2026-12-15
 

@@ -18,10 +18,10 @@
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.2 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [V1.2.1 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.2 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.2.1 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -117,6 +117,17 @@ plot_bench  % 默认 30 rpm 的记录
 ```
 
 输出为 models/build/bench.png。查看 [实测结果](BENCH.md) 了解状态、故障和验收标准。发生故障先停止、切断驱动电源并排查。Mode 回到 0 时会清除本次状态，请保存故障时刻的 CSV。
+
+### 运行中改速
+
+V1.2.1 与 V1.2 共用固件。仅在第 5 节的台架条件满足、低速检查通过并停稳后，关闭模型，单独执行 `validate_link('tune')`。这条命令会启动实机。它在一次 5.5 s 试验中通过 XCP 写入 300 → 450 → 300 rpm，自动续期和停止。测试期间请勿另行改参数。
+
+记录为 models/build/tune.csv 与 tune-protocol.log。以下两条命令只读记录，不启动电机。
+
+```matlab
+check_speed_steps
+plot_bench('models/build/tune.csv')
+```
 
 ## 6. 二次开发与排错
 
