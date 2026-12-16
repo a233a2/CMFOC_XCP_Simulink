@@ -31,6 +31,7 @@ static volatile struct {
     float bus, ia, ib, rpm, actual_rpm, id, iq, iqref, sim_ia;
 } mon;
 static uint32_t start_count, last_count, align_count, last_z, age, stalled;
+static float dyno_speed;
 static float ref, sim_d, sim_q, sim_theta, sim_rad, last_lease;
 static bool armed, session_ready;
 static uint32_t bad_bus;
@@ -82,7 +83,7 @@ static void load_sample(const bsp_adc_sample_t *s)
        (load.active && !bsp_bridge_is_poen_active(1))){stop(DRIVER);return;}
     if(load.offsetU<1700 || load.offsetU>2400 || load.offsetV<1700 || load.offsetV>2400){stop(ADC_BAD);return;}
     if(s->interval_ticks<8000 || s->interval_ticks>12000){stop(TIMING);return;}
-    const float trip=(!cal && cmd.rpm==600)?CM31_BRAKETRIPA:CM31_TRIPA;
+    const float trip=(!cal && cmd.rpm==1200)?CM31_FASTBRAKETRIPA:(!cal && cmd.rpm==600)?CM31_BRAKETRIPA:CM31_TRIPA;
     if(fabsf(load.ia)>=trip || fabsf(load.ib)>=trip || fabsf(load.ia+load.ib)>=trip){stop(PHASE_OC);return;}
     if(bsp_temp_get_c10(1)<0 || bsp_temp_get_c10(1)>750){stop(THERMAL);return;}
     if(mon.bus<22 || mon.bus>25.5f){stop(BUS_BAD);return;}
@@ -104,15 +105,16 @@ static void load_sample(const bsp_adc_sample_t *s)
             }
         }
     }else{
-        const bool high=cmd.rpm==600;
-        if(!load.valid || !(cmd.load>=0 && cmd.load<=(high?(float)CM31_BRAKEMAXA:.20f))){stop(BAD_VALUE);return;}
+        const bool fast=cmd.rpm==1200;
+        const bool high=fast || cmd.rpm==600;
+        if(!load.valid || !(cmd.load>=0 && cmd.load<=(fast?(float)CM31_FASTBRAKEA:high?(float)CM31_BRAKEMAXA:.20f))){stop(BAD_VALUE);return;}
         int32_t d1=mon.direction*(int32_t)((uint32_t)mon.count-load.anchor1);
         int32_t d2=load.shaft*(int32_t)(count-load.anchor);
         if(abs(d1-d2)>90 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
         theta=PI_F+EL_RAD*(load.orient*((int32_t)(count-load.zero)%CPR));
-        if(high && cmd.load>0 && (fabsf(mon.sim_ia-mon.rpm)>35 || ref<599 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
+        if(high && cmd.load>0 && (fabsf(mon.sim_ia-mon.rpm)>35 || ref<cmd.rpm-1 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
         float target=(mon.rpm>150 && ref>=180 && fabsf(mon.rpm-ref)<50)?cmd.load:0;
-        float step=high?DT*CM31_BRAKESLEW:.001f;
+        float step=fast?DT*CM31_FASTSLEW:high?DT*CM31_BRAKESLEW:.001f;
         load.request+=fmaxf(-step,fminf(step,target-load.request));
         iq=-load.shaft*load.orient*load.request;
     }
@@ -122,7 +124,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     load.id=CM31_M2_FOC_Y.CurrentDQ[0];
     load.iq=CM31_M2_FOC_Y.CurrentDQ[1]*(cal?1:-load.shaft*load.orient);
     float *d=CM31_M2_FOC_Y.DutyABC;
-    for(unsigned i=0;i<3;i++){if(!(d[i]>=.22f && d[i]<=.78f)){stop(BAD_VALUE);return;}}
+    for(unsigned i=0;i<3;i++){if(!(d[i]>=.124f && d[i]<=.876f)){stop(BAD_VALUE);return;}}
     if(!bsp_bridge_check_write_window(1,NULL,NULL)){stop(TIMING);return;}
     bsp_bridge_set_duties(1,d[0],d[1],d[2]);
     if(!load.active){bsp_bridge_enable(1);load.active=true;}
@@ -186,16 +188,17 @@ static void run_step(bool real, uint32_t count)
     if (real) {
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
-        if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM)) {stop(BAD_VALUE);return;}
+        if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM && (cmd.rpm<=600 || mon.mode==DYNO))) {stop(BAD_VALUE);return;}
         if(mon.mode!=CALIBRATE && cmd.rpm<250){stop(BAD_VALUE);return;}
-        if (mon.mode==DYNO && (!((cmd.rpm>=180 && cmd.rpm<=300) || cmd.rpm==600) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
+        if (mon.mode==DYNO && (!((cmd.rpm>=180 && cmd.rpm<=300) || cmd.rpm==600 || cmd.rpm==1200) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
         if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
             (mon.mode!=CALIBRATE && age>0 && !bsp_bridge_is_poen_active(0))) {stop(DRIVER);return;}
         if (!(mon.bus>=22 && mon.bus<=26)) {
             if (age==0 || ++bad_bus>=3 || mon.bus>27 || mon.bus<20){stop(BUS_BAD);return;}
         } else {bad_bus=0;}
-        const float trip=(mon.mode==DYNO && mon.state==CLOSED && cmd.rpm==600)?CM31_DYNOTRIPA:CM31_TRIPA;
+        const bool dyno=mon.mode==DYNO && mon.state==CLOSED;
+        const float trip=(dyno && cmd.rpm==1200)?CM31_FASTTRIPA:(dyno && cmd.rpm==600)?CM31_DYNOTRIPA:CM31_TRIPA;
         if (fabsf(mon.ia)>=trip || fabsf(mon.ib)>=trip ||
             fabsf(mon.ia+mon.ib)>=trip) {stop(PHASE_OC);return;}
         /* Limit follows the ramp. Preserve the original alignment envelope. */
@@ -261,7 +264,7 @@ static void run_step(bool real, uint32_t count)
     if(real && closed && ref>=CM31_SMOTAKEOVER && !(fabsf(Y.Estimate-mon.rpm)<65.0f)){stop(12);return;}
     mon.id=Y.CurrentDQ[0]; mon.iq=Y.CurrentDQ[1]; mon.iqref=Y.IqRefA;
     for(unsigned i=0;i<3;i++) {
-        if(!(Y.DutyABC[i]>=0.22f && Y.DutyABC[i]<=0.78f)){stop(BAD_VALUE);return;}
+        if(!(Y.DutyABC[i]>=0.124f && Y.DutyABC[i]<=0.876f)){stop(BAD_VALUE);return;}
     }
     if(real){
         if(!bsp_bridge_check_write_window(0,NULL,NULL)){stop(TIMING);return;}
@@ -320,11 +323,12 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
             if(cmd.mode==CALIBRATE){load.valid=false;}
             CM31_M2_FOC_initialize();
         }
-        reset_foc(); start_count=count;last_z=mon.z;
+        dyno_speed=cmd.rpm; reset_foc(); start_count=count;last_z=mon.z;
         mon.mode=(uint32_t)cmd.mode;mon.direction=1;
         mon.state=mon.mode>=PHYSICAL?ALIGN:CLOSED;
         armed=true;
     }
+    if(mon.mode==DYNO && cmd.rpm!=dyno_speed){stop(BAD_VALUE);return;}
     if(cmd.mode!=(float)mon.mode || !(cmd.rpm>=0 && cmd.rpm<=CM31_MAXRPM)){stop(BAD_VALUE);return;}
     if(mon.mode>=PHYSICAL && (s->interval_ticks<8000 || s->interval_ticks>12000 ||
         (mon.mode==PHYSICAL && mon.z-last_z>32U))){stop(TIMING);return;}

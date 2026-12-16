@@ -1,4 +1,12 @@
-# CMFOC3.1 · SMO 无感对拖例程 1.0
+# CMFOC3.1 · SMO 无感 1.1
+
+SMO 无感 1.1 仍使用同一份 SLX，新增 1200 rpm 分级制动试验和分层中文注释。2 A 档 ABZ 实测 1199.99 rpm，加载最低 1173.83 rpm，卸载最高 1225.99 rpm。首次 2 A 试次在强拖阶段触发故障 8，尚未加载，重新定向后通过。 仅验证短时正向加载。
+
+[本版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.1) · [1200 rpm 操作和实测](docs/FAST.md) · [配套部署教程](docs/DEPLOY.md)
+
+![高速对拖](docs/fast.png)
+
+## SMO 1.0 基线说明与历史数据
 
 基于 [V1.4 有感版](https://github.com/a233a2/CMFOC_XCP_Simulink/tree/CMFOC_XCP_Simulink_V1.4) 独立开发。适用于 GD32F527RM、两台 Kinco 200 W 刚性联轴和 MATLAB R2024b。模型、ELF、HEX 与有感版同名，**请独立解压，使用本例程的成套文件**。
 

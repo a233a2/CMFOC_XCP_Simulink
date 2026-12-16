@@ -22,7 +22,7 @@ e=e+single(FOC.SmoFilter)*ts*(z-e);
 % 归一化反电势锁相，补偿反电势滤波相移
 err=-(e(1)*cos(ang)+e(2)*sin(ang))/max(single(0.42),sqrt(e(1)^2+e(2)^2));
 wn=single(FOC.SmoPLL);
-w=min(single(245),max(single(0),w+ts*wn*wn*err));
+w=min(single(415),max(single(0),w+ts*wn*wn*err));
 ang=ang+ts*(w+single(1.6)*wn*err);
 if ang>pi,ang=ang-single(2*pi);elseif ang< -pi,ang=ang+single(2*pi);end
 rpm=w/k;
@@ -30,7 +30,8 @@ out(5)=rpm;
 if u(5)<0.5
     out(8)=0;
 else
-    out(4)=ang+w*(1/single(FOC.SmoFilter)+single(0.00010));
-    out(7)=0;
+    out(4)=ang+atan(w/single(FOC.SmoFilter))+w*single(0.00010);
+    % 高速给负 Id 降低等效磁链，给 q 轴电压留出余量
+    out(7)=-single(FOC.WeakA)*max(0,min(1,(u(6)-1050)/150));
 end
 end
