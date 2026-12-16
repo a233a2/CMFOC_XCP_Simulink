@@ -1,6 +1,6 @@
 # CMFOC3.1 · ABZ 有感 1.6
 
-CH343 串口 6 Mbaud，26 路监控按 1 kHz 上传。保留一个 SLX。主频已调整为 192 MHz，使用本标签配套文件。本版验证了无输出通信和板载虚拟电机，尚未复测实机带载。
+CH343 串口 6 Mbaud，26 路监控按 1 kHz 上传。保留一个 SLX。主频已调整为 192 MHz，使用本标签配套文件。已完成 1200 rpm、M2 1 A 与 2 A 短时对拖通信复测。[查看两版 ia 实测图、500 Hz 与 1000 Hz 对照及启动保护记录](docs/current/README.md)。
 
 [本版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.6) · [通信测试与限制](docs/LINK.md) · [部署教程](docs/DEPLOY.md)
 
