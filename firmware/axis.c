@@ -110,7 +110,7 @@ static void load_sample(const bsp_adc_sample_t *s)
         int32_t d2=load.shaft*(int32_t)(count-load.anchor);
         if(abs(d1-d2)>90 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
         theta=PI_F+EL_RAD*(load.orient*((int32_t)(count-load.zero)%CPR));
-        if(high && cmd.load>0 && (ref<599 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
+        if(high && cmd.load>0 && (fabsf(mon.sim_ia-mon.rpm)>35 || ref<599 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
         float target=(mon.rpm>150 && ref>=180 && fabsf(mon.rpm-ref)<50)?cmd.load:0;
         float step=high?DT*CM31_BRAKESLEW:.001f;
         load.request+=fmaxf(-step,fminf(step,target-load.request));
@@ -187,6 +187,7 @@ static void run_step(bool real, uint32_t count)
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
         if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM)) {stop(BAD_VALUE);return;}
+        if(mon.mode!=CALIBRATE && cmd.rpm<250){stop(BAD_VALUE);return;}
         if (mon.mode==DYNO && (!((cmd.rpm>=180 && cmd.rpm<=300) || cmd.rpm==600) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
         if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
@@ -230,7 +231,7 @@ static void run_step(bool real, uint32_t count)
             }
         } else {
             mon.state=CLOSED;
-            theta=PI_F+EL_RAD*(float)(mon.direction*((int32_t)(count-align_count)%CPR));
+            theta=PI_F; /* end of forced sweep, independent of encoder */
             idref=(float)CM31_ALIGNA*fmaxf(0,1-(age-50000)/4000.0f);
             if (ref>12 && (mon.rpm<2 || fabsf(mon.rpm-ref)>30)) {
                 if(++stalled>5000){stop(ENCODER);return;}
@@ -248,14 +249,16 @@ static void run_step(bool real, uint32_t count)
         theta=sim_theta; c=cosf(theta); s=sinf(theta);
         U[0]=c*sim_d-s*sim_q;
         U[1]=-0.5f*U[0]+0.8660254f*(s*sim_d+c*sim_q);
-        U[2]=24; mon.sim_ia=U[0]; mon.rpm=sim_rad*(60/(2*PI_F));
+        U[2]=24; mon.rpm=sim_rad*(60/(2*PI_F));
     }
     bool closed=mon.state==CLOSED;
     /* Slow initial torque transfer, then 340 rpm/s, including deceleration. */
     float change=real?(age<56000U?0.005f:0.017f):0.01f;
     if(closed){ref+=fmaxf(-change,fminf(change,cmd.rpm-ref));}
-    U[3]=theta; U[4]=mon.rpm; U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
+    U[3]=real?theta:0; U[4]=0; U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
     CM31_M1_FOC_step();
+    mon.sim_ia=Y.Estimate;
+    if(real && closed && ref>=CM31_SMOTAKEOVER && !(fabsf(Y.Estimate-mon.rpm)<65.0f)){stop(12);return;}
     mon.id=Y.CurrentDQ[0]; mon.iq=Y.CurrentDQ[1]; mon.iqref=Y.IqRefA;
     for(unsigned i=0;i<3;i++) {
         if(!(Y.DutyABC[i]>=0.22f && Y.DutyABC[i]<=0.78f)){stop(BAD_VALUE);return;}

@@ -1,47 +1,41 @@
-# CMFOC_XCP_Simulink_V1.4
+# CMFOC3.1 · SMO 无感对拖例程 1.0
 
-面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。M1 控制转速，M2 可在单独定向后施加反向转矩。
+基于 [V1.4 有感版](https://github.com/a233a2/CMFOC_XCP_Simulink/tree/CMFOC_XCP_Simulink_V1.4) 独立开发。适用于 GD32F527RM、两台 Kinco 200 W 刚性联轴和 MATLAB R2024b。模型、ELF、HEX 与有感版同名，**请独立解压，使用本例程的成套文件**。
 
-**当前验证范围**　两台 Kinco 刚性联轴，M1 保持 600 rpm，M2 分两轮短时加载至 1 A。最高档制动 Iq 实测 0.999 A，末段转速 599.99 rpm，加载最低 579.05 rpm，卸载最高 622.10 rpm。需要双 ABZ、单独定向和同版固件。尚未验证持续带载和热平衡。
+[下载 SMO 1.0](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.0) · [部署与实测步骤](docs/DEPLOY.md) · [单文件模型](models/CM31_M1_XCP.slx) · [参数](models/PreRUN.m)
 
-[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4)
+M1 以电流与占空比重构电压，滑模观测器估计反电势，PLL 输出电角度及机械转速。M1 的 Park 变换与速度 PI 均不接收 ABZ 反馈。**实机仍需连接两路 ABZ**。固件用它们检查扫角、超速、失步、双轴一致性和加载许可，M2 采用有感电流控制。仅验证正转。
 
-[300 → 450 → 300 rpm 在线调速实测](docs/BENCH.md) · [版本定位与改动](CHANGELOG.md)
+## 强拖与接管
 
-![600 rpm 对拖，M2 分别加载 0.75 A 和 1 A](docs/power_1000mA.png)
+打开模型后选择「打开双环 FOC」，向下查看「强拖启动」和「滑模观测器与锁相环」。电流环与观测器 20 kHz，速度环 1 kHz。
 
-## 只需打开一个模型
+![强拖启动子系统](docs/force.png)
 
-双击 [CM31_M1_XCP.slx](models/CM31_M1_XCP.slx)，在首页选择入口。打开时默认 External，Mode 和 Lease 均为 0。入口只负责切换和导航，点击后再运行。切换前请先停止并断开 XCP。
+1. 实机先由固件定位 1.10 s，扫过 180° 电角度并等待，共 1.40 s。扫角结束时以 π 为起点。离线默认从静止且已对齐开始，省去实物联锁。
+2. 模型中用 0.70 A 旋转 d 轴强拖，速度 PI 暂停。实机参考前 0.30 s 以 100 rpm/s 上升，随后以 340 rpm/s 上升。模型逐拍限制增量、积分电角度。每次启动重置状态。
+3. 强拖同时运行 SMO。使用上一拍 PWM 和采样母线电压，滑模注入 7 V，边界层 0.65 A，低通 1100 rad/s，PLL 自然角频率 255 rad/s。给定达到 155 rpm 时直接切换到估计角和估计速度，撤去强拖电流。该阈值仅依据指令，未实现自适应锁定判定或角度渐变。实机此后估计与 ABZ 偏差达到 65 rpm 即故障 12 停机。
+4. 速度 PI 的 Kp 为 0.007 A/rpm，Ki 为 0.22 A/(rpm·s)。修改参数后重新生成和烧录。SLX 内嵌观测器，直接改 [smo31.m](models/smo31.m) 只影响下一次源码重建。运行 make_models(true) 会覆盖手工修改，先备份。
 
-| 首页入口 | 操作 |
-| --- | --- |
-| Normal 离线仿真 | 进入「离线闭环」，点运行观察轴速、ia、Id/Iq。给定从 30 切到 60 rpm，2 s 加入 0.005 N·m 负载。右上角可切回外部模式 |
-| External 外部模式 | 进入 1 kHz 监控面板，连接板卡后 500 Hz 上传。Mode=0 只采集，Mode=1 运行板载虚拟对象，Mode=2～5 为实机模式，均需脚本续期 |
-| 打开双环 FOC | 进入「离线闭环 / 双环 FOC」，修改 Clarke、Park、速度 PI、dq 电流 PI、逆 Park 和 SVPWM |
+![实机强拖与接管，斜坡由时序重建](docs/startup.png)
 
-[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.4 从同一份双环子系统生成固件，不需要另存控制器 SLX。从以前版本升级需要同步烧录 V1.4 固件，换目录首次连接前按教程生成本机构建信息。
+## 600 rpm 对拖实测
 
-![FOC 控制器](docs/CM31_M1_FOC.png)
+2026-12-16，24 V、5 A 输入限流。M2 电流为制动 Iq，速度由 M1 ABZ 独立测得。每档约 1 s 指令脉冲，含 8 A/s 斜坡。稳态统计取参考进入目标 ±0.001 A 后最后 400 ms，极值取每次斜坡起点后 300 ms。
 
-ADC 以 20 kHz 触发控制器，速度环每 20 步更新一次。电流和速度双环均由模型生成。板端 [axis.c](firmware/axis.c) 负责采样、编码器角度、定位、辨向、给定斜坡、联锁和虚拟对象，[main.c](firmware/main.c) 调度外部模式会话，[rtiostream_gd32.c](firmware/rtiostream_gd32.c) 承载串口 DMA 收发。构建时从 SLX 提取控制器到内存，分别生成两路 20 kHz 控制器和 1 kHz XCP 监控代码。M2 在内存副本中将速度 PI 换成直接 Iq 给定，最后链接进同一个固件。
+| M2 实测 A | M1 Iq A | 末段 rpm ± 标准差 | 加载最低 rpm | 卸载最高 rpm |
+|---:|---:|---:|---:|---:|
+|0.200|0.536|599.99 ± 4.50|571.53|623.71|
+|0.500|0.805|600.09 ± 4.25|566.86|629.94|
+|0.750|1.035|600.02 ± 4.28|562.12|641.12|
+|1.000|1.263|600.05 ± 4.67|559.45|639.10|
 
-![外部模式面板](docs/CM31_M1_XCP.png)
+![600 rpm 制动试验](docs/smo1000.png)
 
-## 最快的离线检查
+[0.20 和 0.50 A 曲线](docs/smo500.png) · [双环结构](docs/CM31_M1_FOC.png) · [外部模式面板](docs/CM31_M1_XCP.png)
 
-在 MATLAB 中切换到仓库根目录，执行以下命令。无需接板或烧录。
+1 A 档末段 SMO 均值 600.03 rpm。两轮成功记录分别有 5971 和 5982 帧，500 Hz，最大间隔 2 ms，故障与通信错误均为零。最高档母线 23.52～24.05 V，上传 M1 相电流峰值 1.334 A。无转矩传感器，未测持续加载、热平衡、反转或零速带载。
 
-```matlab
-addpath('models')
-validate_normal
-validate_normal(600)
-open_system('CM31_M1_XCP')
-cm31_mode('normal')
-```
+首次对拖在加速时触发故障 9（命令刷新或心跳超时），具体来源未确定。另一次定位扫角仅约 235 计数，触发故障 7。重新定向后四档通过，保留原保护。无主动负载的 300、600 rpm 实测末段均值为 299.98、600.01 rpm。单次成功不能说明启动可靠性。相同 1 A 脉冲下，有感 V1.4 的极值为 579.05 和 622.10 rpm，无感版扰动更大。
 
-![离线仿真](docs/CM31_M1_Normal.png)
-
-## 版本与依赖
-
-请使用同一版本的 SLX、ELF 和 HEX。固件构建使用本机已安装的 MathWorks 生成器和 XCP 源文件，仓库不包含 MATLAB 安装文件、生成的 C 缓存、编译器或调试器软件。GD32 外设库、CMSIS 等第三方组件保留上游文件头和 [许可文件](firmware/Licenses)。部署前请阅读 [硬件及版本要求](docs/DEPLOY.md)。
+历史有感试验见 [V1.4 记录](docs/BENCH.md)。

@@ -1,5 +1,9 @@
 # 版本定位
 
+## SMO 1.0 · 2026-12-16
+
+独立分支 examples/smo，从 V1.4 的 02aa43c 分出。新增强拖子系统、反电势滑模观测器、PLL、独立速度监控与实机分析。入口见 [SMO 使用说明](README.md)。以下版本为有感主线。
+
 | 版本 | 适用场景 | 固件关系 |
 | --- | --- | --- |
 | [V1.4](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4) | 600 rpm 双机分级对拖，M2 短时制动 Iq 至 1 A | 同步更新 SLX、ELF、HEX 及脚本 |

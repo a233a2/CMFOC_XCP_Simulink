@@ -12,9 +12,9 @@ if strcmp(test,'power')
     if target==.5,levels=[.2 .5];else,levels=[.75 1];end
     label=sprintf('power_%dmA',round(1000*target));
 else
-    assert(isscalar(target) && any(target==[30 150 300 450 600]) && (target==30 || strcmp(test,'trial')));
+    assert(isscalar(target) && any(target==[30 300 450 600]) && (target==30 || strcmp(test,'trial')));
 end
-if strcmp(test,'trial'),label=sprintf('trial_%d',target);end
+if strcmp(test,'trial'),assert(target>=300);label=sprintf('trial_%d',target);end
 % 仅允许完整的试转命令，避免缩写造成误操作。
 m='CM31_M1_XCP';folder=fileparts(mfilename('fullpath'));
 assert(~bdIsLoaded(m),'请先保存并关闭 XCP 模型。');
@@ -43,9 +43,8 @@ write=@(name,x)set_param([m '/' name],'Value',num2str(x));
 if strcmp(test,'hand')
     fprintf('HAND READY 45 s\n');pause(45);
 elseif strcmp(test,'virtual')
-    write('Speed rpm',30);write('Mode',1);pause(1.8);
-    write('Speed rpm',60);pause(2);
-    write('Speed rpm',30);pause(2);
+    write('Speed rpm',300);write('Mode',1);pause(2.7);
+    write('Speed rpm',600);pause(2.7);
     write('Mode',0);pause(.8);
 elseif any(strcmp(test,{'cycle','align','dyno','power'}))
     % 单个 XCP 会话。先撤销模式，再清除心跳，停稳后方可重新武装。
@@ -62,6 +61,8 @@ elseif any(strcmp(test,{'cycle','align','dyno','power'}))
         while toc(clockStart)<duration
             k=k+1;write('Lease',k);
             x=toc(clockStart);
+            if k>1 && x-lastWrite>.2,fprintf('Lease interval %.3f s\n',x-lastWrite);end
+            lastWrite=x;
             if mode==5
                 u=x-0.65*(speed==600);
                 amps=levels(1)*(u>=4.5 && u<5.5)+levels(2)*(u>=6.5 && u<7.5);
@@ -120,7 +121,7 @@ assert(exist('trace','var')==1,'M1_FRAME missing');
 t=trace.Time(:);
 if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,26,[]).';end
 data=double(data);
-names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','VirtualIa_A','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready'};
+names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','Smo_rpm','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready'};
 writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[label '.csv']));
 dt=diff(t);
 fprintf('%s %d frames %.2f Hz max gap %.2f ms, bus %.2f..%.2f V, current peak %.3f A, peak %.2f us, errors %g\n',test,numel(t),1/mean(dt),max(dt)*1000,min(data(:,7)),max(data(:,7)),max(abs(data(:,8:9)),[],'all'),max(data(:,16)),max(data(:,17)));
@@ -138,15 +139,10 @@ switch test
 case 'idle'
     assert(all(ismember(101:112,data(:,19))) && any(data(:,2)==60) && data(end,2)==30);
 case 'virtual'
-    for rpm=[30 60]
+    for rpm=[300 600]
         seg=data(:,1)==1 & data(:,2)==rpm;
-        assert(nnz(seg & abs(data(:,3)-rpm)<1)>200);
+        assert(nnz(seg & abs(data(:,3)-rpm)<2 & abs(data(:,20)-rpm)<2)>200);
     end
-    % Steady iq from viscous drag and PM torque, not a fixed current at all speeds.
-    target=cfg.Drag*(60*2*pi/60)/(1.5*cfg.PolePairs*cfg.Flux);
-    steady=data(:,1)==1 & data(:,2)==60 & abs(data(:,3)-60)<0.2;
-    assert(nnz(steady)>300 && abs(mean(data(steady,11))/target-1)<0.08);
-    assert(max(data(steady,20))>0.9*target && min(data(steady,20))< -0.9*target);
 case 'cycle'
     on=data(:,15)==1;
     starts=find(diff([false;on])==1);ends=find(diff([on;false])==-1);

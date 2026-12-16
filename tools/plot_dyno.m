@@ -30,11 +30,13 @@ end
 disp(array2table(stats,'VariableNames',{'Edge_s','Extreme_rpm','Time_ms','After_rpm','Drive_A','Brake_A'}));
 f=figure('Visible','off','Color','white','Position',[5 5 1180 820]);cleanup=onCleanup(@()close(f));
 L=tiledlayout(f,4,1,'Padding','compact','TileSpacing','compact');
-title(L,sprintf('CMFOC3.1    |    Kinco 200 W    ·    %d rpm    ·    500 Hz XCP',goal),'FontSize',17);
+title(L,sprintf('CMFOC3.1    |    SMO    ·    Kinco 200 W    ·    %d rpm    ·    500 Hz XCP',goal),'FontSize',17);
 blue=[.04 .34 .63];orange=[.84 .3 .05];green=[0 .47 .39];gray=[.30 .36 .43];
 xlim1=[-.53 edges(end)+.81];
 p=nexttile(L,[2 1]);
 plot(t,b.Feedback_rpm,'Color',blue,'LineWidth',1.05);hold on
+plot(t,b.Smo_rpm,'Color',[.67 .45 .72],'LineWidth',.65)
+legend('ABZ','SMO','Location','southwest','Box','off','AutoUpdate','off','Orientation','horizontal');
 span=max(20,ceil(1.55*max(abs(b.Feedback_rpm(t>=xlim1(1) & t<=xlim1(2))-goal))));
 yline(goal,'--','Color',gray);ylim(goal+[-span span]);ylabel('M1 speed   /   rpm');
 for k=1:4

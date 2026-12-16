@@ -22,6 +22,16 @@ set_param(ctrl,'SystemTargetFile','ert.tlc','TargetLang','C', ...
     'FixedStep','0.00005','DefaultParameterBehavior','Inlined','SignalLogging','off');
 Simulink.SubSystem.copyContentsToBlockDiagram([top '/离线闭环/双环 FOC'],ctrl);
 if strcmp(ctrl,loadCtrl)
+    % M2 保留 ABZ 电流控制，移除 M1 专用启动和观测器。
+    for part={'发送 ADC','读取 ADC','强拖启动','读取 Duty','电压延迟','滑模观测器与锁相环','控制采样','发送 SMO','读取 SMO','Estimate'}
+        b=[ctrl '/' part{1}];
+        h=get_param(b,'PortHandles');
+        for port=[h.Inport h.Outport]
+            ln=get_param(port,'Line');if ln~=-1,delete_line(ln);end
+        end
+        delete_block(b);
+    end
+    add_line(ctrl,'Signals/1','测量与给定/1');
     % M2 与 M1 共用双轴电流环。第六路改为带符号的 Iq 指令，不使用速度调节器。
     p=[ctrl '/速度控制环路'];
     % 保留外部端口及其连线，避免重建 Inport 时丢失输入。
