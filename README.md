@@ -1,5 +1,7 @@
 # CMFOC_XCP_Simulink_V1.4
 
+**独立例程**　[M1 强拖启动与 SMO 无感控制](https://github.com/a233a2/CMFOC_XCP_Simulink/tree/examples/smo) · [SMO 1.0 下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.0)。已实测 600 rpm、M2 短时 1 A 加载。两版模型与固件同名，请独立解压并配套使用。下文为有感主线。
+
 面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。M1 控制转速，M2 可在单独定向后施加反向转矩。
 
 **当前验证范围**　两台 Kinco 刚性联轴，M1 保持 600 rpm，M2 分两轮短时加载至 1 A。最高档制动 Iq 实测 0.999 A，末段转速 599.99 rpm，加载最低 579.05 rpm，卸载最高 622.10 rpm。需要双 ABZ、单独定向和同版固件。尚未验证持续带载和热平衡。
