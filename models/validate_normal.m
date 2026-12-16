@@ -19,6 +19,7 @@ fprintf('Normal rpm %.4f / %.4f / %.4f\n',rpm);
 assert(all(abs(rpm-[30 target target])<0.1),'稳态转速未通过');
 ia=out.logsout.get('Ia').Values;
 fprintf('peak ia %.3f A, peak speed %.1f rpm\n',max(abs(ia.Data(:))),max(s.Data(:)));
-assert(max(abs(ia.Data(:)))<1 && max(s.Data(:))<target+75);
+cfg=PreRUN;
+assert(max(abs(ia.Data(:)))<cfg.DynoTripA && max(s.Data(:))<target+75);
 assert(min(ia.Data(:))<0 && max(ia.Data(:))>0,'缺失相电流半周');
 end

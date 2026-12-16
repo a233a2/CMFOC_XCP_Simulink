@@ -82,10 +82,11 @@ static void load_sample(const bsp_adc_sample_t *s)
        (load.active && !bsp_bridge_is_poen_active(1))){stop(DRIVER);return;}
     if(load.offsetU<1700 || load.offsetU>2400 || load.offsetV<1700 || load.offsetV>2400){stop(ADC_BAD);return;}
     if(s->interval_ticks<8000 || s->interval_ticks>12000){stop(TIMING);return;}
-    if(fabsf(load.ia)>=CM31_TRIPA || fabsf(load.ib)>=CM31_TRIPA || fabsf(load.ia+load.ib)>=CM31_TRIPA){stop(PHASE_OC);return;}
+    const float trip=(!cal && cmd.rpm==600)?CM31_BRAKETRIPA:CM31_TRIPA;
+    if(fabsf(load.ia)>=trip || fabsf(load.ib)>=trip || fabsf(load.ia+load.ib)>=trip){stop(PHASE_OC);return;}
     if(bsp_temp_get_c10(1)<0 || bsp_temp_get_c10(1)>750){stop(THERMAL);return;}
     if(mon.bus<22 || mon.bus>25.5f){stop(BUS_BAD);return;}
-    if(fabsf(load.speed)>(cal?110.0f:390.0f)){stop(SPEED);return;}
+    if(fabsf(load.speed)>(cal?110.0f:fmaxf(110,ref+75))){stop(SPEED);return;}
     float theta=0,id=0,iq=0;
     if(cal){
         id=CM31_ALIGNA*fminf(1,age/12000.0f)*fmaxf(0,fminf(1,(32-fabsf(load.speed))/22));
@@ -103,13 +104,16 @@ static void load_sample(const bsp_adc_sample_t *s)
             }
         }
     }else{
-        if(!load.valid || !(cmd.load>=0 && cmd.load<=0.2f)){stop(BAD_VALUE);return;}
+        const bool high=cmd.rpm==600;
+        if(!load.valid || !(cmd.load>=0 && cmd.load<=(high?(float)CM31_BRAKEMAXA:.20f))){stop(BAD_VALUE);return;}
         int32_t d1=mon.direction*(int32_t)((uint32_t)mon.count-load.anchor1);
         int32_t d2=load.shaft*(int32_t)(count-load.anchor);
         if(abs(d1-d2)>90 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
         theta=PI_F+EL_RAD*(load.orient*((int32_t)(count-load.zero)%CPR));
+        if(high && cmd.load>0 && (ref<599 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
         float target=(mon.rpm>150 && ref>=180 && fabsf(mon.rpm-ref)<50)?cmd.load:0;
-        load.request+=fmaxf(-.001f,fminf(.001f,target-load.request));
+        float step=high?DT*CM31_BRAKESLEW:.001f;
+        load.request+=fmaxf(-step,fminf(step,target-load.request));
         iq=-load.shaft*load.orient*load.request;
     }
     float *u=CM31_M2_FOC_U.Signals;
@@ -183,15 +187,16 @@ static void run_step(bool real, uint32_t count)
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
         if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM)) {stop(BAD_VALUE);return;}
-        if (mon.mode==DYNO && (!(cmd.rpm>=180 && cmd.rpm<=300) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
+        if (mon.mode==DYNO && (!((cmd.rpm>=180 && cmd.rpm<=300) || cmd.rpm==600) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
         if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
             (mon.mode!=CALIBRATE && age>0 && !bsp_bridge_is_poen_active(0))) {stop(DRIVER);return;}
         if (!(mon.bus>=22 && mon.bus<=26)) {
             if (age==0 || ++bad_bus>=3 || mon.bus>27 || mon.bus<20){stop(BUS_BAD);return;}
         } else {bad_bus=0;}
-        if (fabsf(mon.ia)>=CM31_TRIPA || fabsf(mon.ib)>=CM31_TRIPA ||
-            fabsf(mon.ia+mon.ib)>=CM31_TRIPA) {stop(PHASE_OC);return;}
+        const float trip=(mon.mode==DYNO && mon.state==CLOSED && cmd.rpm==600)?CM31_DYNOTRIPA:CM31_TRIPA;
+        if (fabsf(mon.ia)>=trip || fabsf(mon.ib)>=trip ||
+            fabsf(mon.ia+mon.ib)>=trip) {stop(PHASE_OC);return;}
         /* Limit follows the ramp. Preserve the original alignment envelope. */
         float ceiling=fmaxf(110.0f,ref+75.0f);
         if (fabsf(mon.actual_rpm)>ceiling || (mon.mode==PHYSICAL && abs((int32_t)(count-start_count))>CPR*31)) {stop(SPEED);return;}
