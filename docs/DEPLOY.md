@@ -1,5 +1,7 @@
 # 从下载到首次采集
 
+高速档请完成部署后按 [1200 rpm 独立实测步骤](FAST.md) 操作。下文的 600 rpm 及以下试验保留原有流程。
+
 ## 1. 确认硬件和工具
 
 本工程针对 CMFOC3.1、GD32F527RM、8 MHz 晶振、200 MHz 内核。不要将 HEX 写入 3.0 板。3.1 的母线分压进入 PA4，M1 ABZ 使用 TIMER1，两台电机的抱闸与电机控制分开处理。
@@ -19,10 +21,10 @@
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.4 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [ABZ 有感 1.5 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.5) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.4 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.5 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 

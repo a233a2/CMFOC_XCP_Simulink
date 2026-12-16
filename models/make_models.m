@@ -79,7 +79,7 @@ note(m,30,10,'CMFOC 3.1   |   M1  ·  Kinco 200 W   |   XCP 实验台   ·   1 k
 note(m,30,60,'0 采集    1 仿真    2 短测    3 持续    4 M2 定向    5 对拖    |    实机需心跳',11);
 src={'Mode','Speed rpm','Lease','Test word','Load A'};
 dst={'ModeCmd','SpeedCmd','LeaseCmd','EchoCmd','LoadCmd'};
-desc={'初始为 0，实机需从 0 重新使能','虚拟 0～600，实机 1～600 rpm','仅由试验脚本递增，停止刷新即撤销驱动','写入回读测试，独立于速度和控制','模式 5   |   600 rpm 最大 1 A，低速 0.20 A'};
+desc={'初始为 0，实机需从 0 重新使能','高速仅限对拖，常规 1～600 rpm','仅由试验脚本递增，停止刷新即撤销驱动','写入回读测试，独立于速度和控制','模式 5   |   1200 rpm 限 2 A，600 rpm 限 1 A'};
 for k=1:5
     y=120+68*(k-1);
     op(m,'Constant',src{k},{},'Value',num2str(30*(k==2)),'OutDataTypeStr','single','SampleTime','0.001','Position',[72 y 165 y+36],'BackgroundColor',blue());
@@ -134,8 +134,8 @@ panel(m,'Controller 双轴电流调节',22,565,{'IdRef','IqRef','IdIq','Run'},{'
 panel(m,'逆 Park 变换',510,565,{'Vdq','Trig'},{'Vab'},@(p) rotation(p,true),green());
 panel(m,'电压归一化与 SVPWM',998,565,{'Vab','Vbus'},{'Duty'},@pwm31,orange());
 receivePorts(m,{'Duty','IdIq','IqRef'},{'DutyABC','CurrentDQ','IqRefA'},116,735);
-note(m,510,759,'双击绿色方框修改调节器，调参后运行 build.ps1 重新生成。',11);
-note(m,510,808,'Run 为电流环使能。Closed 为速度环使能，定位期间仅跟踪 Id。',11);
+note(m,510,759,'阅读顺序：采样 → Clarke → Park → 电流 PI → 逆 Park → SVPWM。',11);
+note(m,510,808,'先看外环如何给出 Iq，再看内环如何让实测电流跟随。每 20 个电流周期更新一次速度环。',11);
 end
 
 function reconstruct(p)
@@ -145,7 +145,7 @@ sumblk(p,'重构 ic','--',{'两相/1','两相/2'});
 mux(p,'三相',{'两相/1','两相/2','重构 ic'});
 sub(p,'Clarke',{'三相'},@clarke);
 outputs(p,{'Iαβ'},{'Clarke'});
-layout(p,'电流采集  |  低侧采样','电流流入电机为正，ic = −ia − ib。');
+layout(p,'电流采集  |  低侧采样','三相星形绕组无中线，ia + ib + ic = 0。测得两相即可重建第三相，流入电机为正。');
 end
 
 function speed31(p)
@@ -156,7 +156,7 @@ rate(p,'许可降采样','闭环许可','0.001');
 sub(p,'速度抗饱和 PI',{'误差降采样','许可降采样'},@(q) regulator(q,'speed'));
 rate(p,'输出保持','速度抗饱和 PI','0.00005');
 outputs(p,{'Iq 参考 A'},{'输出保持'});
-layout(p,'速度外环  |  1 kHz','输入为机械转速 rpm，输出为转矩电流 A。FOC.Speed 设定增益及积分限幅。');
+layout(p,'速度外环  |  1 kHz','转速低于给定时，PI 增大 Iq 给定以补偿负载。Kp 决定即时响应，Ki 消除稳态偏差。');
 end
 
 function dq31(p)
@@ -164,7 +164,7 @@ inputs(p,{'Id 参考','Iq 参考','IdIq 反馈','运行'});
 mux(p,'参考',{'Id 参考','Iq 参考'});
 sub(p,'电流双 PI',{'参考','IdIq 反馈','运行'},@controllers);
 outputs(p,{'UdUq'},{'电流双 PI'});
-layout(p,'电流环  |  20 kHz','使用 FOC.Current.Kpd、Kid 和 Kpq、Kiq，每轴独立条件积分。');
+layout(p,'电流环  |  20 kHz','Id 调节磁链，Iq 产生转矩。两路 PI 把电流误差变为电压指令，限压时抑制积分累积。');
 end
 
 function pwm31(p)
@@ -299,7 +299,7 @@ op(p,'Trigonometry','正弦',{'电角度 rad'},'Operator','sin');
 op(p,'Trigonometry','余弦',{'电角度 rad'},'Operator','cos');
 mux(p,'三角函数对',{'正弦','余弦'});
 outputs(p,{'sin cos'},{'三角函数对'});
-layout(p,'电角度三角函数','输入为弧度。两个变换共用同一组 [sin θ, cos θ]。');
+layout(p,'电角度三角函数','电角度变化量 = 极对数 × 机械角变化量。Park 和逆 Park 共用同一组正弦与余弦。');
 end
 
 
@@ -385,7 +385,7 @@ place(p,{
     'Duty ABC',[1550 188 1580 204]
     },{'三相指令',1,'DutyRaw';'最大值',1,'Dmax';'最小值',1,'Dmin';'最大跨度',1,'Limit'});
 note(p,25,5,'SVPWM  |  最大最小值法零序注入',15);
-note(p,25,52,'三相同时减去 (max + min)/2，按允许跨度等比例缩放，最后平移到 50% 中心。',11);
+note(p,25,52,'三相同减 (max + min)/2 不改变线电压。跨度超限时等比例缩小，保留电压矢量方向。',11);
 finish(p);
 end
 

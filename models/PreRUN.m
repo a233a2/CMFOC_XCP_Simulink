@@ -16,27 +16,33 @@ cfg.Timing.Speed = 1e-3;           % 速度环 1 kHz [s]
 cfg.Speed.Kp = 0.014;              % 比例 [A/rpm]
 cfg.Speed.Ki = 0.36;              % 积分 [A/(rpm·s)]
 cfg.Speed.IqFeedforward = 0;       % 摩擦前馈 [A]
-cfg.Speed.IqMax = 1.75;            % 速度环电流上限 [A]
+cfg.Speed.IqMax = 2.90;            % 速度环电流上限 [A]
 cfg.Speed.IntegralMin = -0.65;     % 积分下限 [A]
-cfg.Speed.IntegralMax = 1.60;      % 积分上限 [A]
+cfg.Speed.IntegralMax = 2.75;      % 积分上限 [A]
 cfg.Current.BandwidthHz = 600;     % 电流环目标带宽 [Hz]，C2000 参考值 800
 cfg.Current.Kpd = 2*pi*cfg.Current.BandwidthHz*cfg.Ld;            % d 轴比例 [V/A]
 cfg.Current.Kid = 2*pi*cfg.Current.BandwidthHz*cfg.Rs;            % d 轴积分 [V/(A·s)]
 cfg.Current.Kpq = 2*pi*cfg.Current.BandwidthHz*cfg.Lq;            % q 轴比例 [V/A]
 cfg.Current.Kiq = 2*pi*cfg.Current.BandwidthHz*cfg.Rs;            % q 轴积分 [V/(A·s)]
-cfg.Current.VoltageLimit = 6.5;    % 每轴限压 [V]
-cfg.Current.MaxDutySpread = 0.54;  % 最大三相占空比跨度
+cfg.Current.VoltageLimit = 10.5;    % 每轴限压 [V]
+cfg.Current.MaxDutySpread = 0.75;  % 最大三相占空比跨度
 cfg.AlignA = 0.70;                 % 实机定位电流 [A]
 cfg.TripA = 1.0;                   % 定向、单机相电流保护 [A]
 cfg.DynoTripA = 2.05;              % 对拖闭环 M1 每相保护 [A]
 cfg.BrakeTripA = 1.35;             % 对拖闭环 M2 每相保护 [A]
 cfg.BrakeMaxA = 1.0;               % 600 rpm 负载电流上限 [A]
 cfg.BrakeSlew = 8;                 % 大负载加载、卸载斜率 [A/s]
-cfg.MaxRpm = 600;                   % 实机正转命令上限 [rpm]
+cfg.FastTripA = 3.20;              % 仅 1200 rpm 对拖 M1 相电流保护 [A]
+cfg.FastBrakeTripA = 2.40;         % 仅 1200 rpm 对拖 M2 相电流保护 [A]
+cfg.FastBrakeA = 2;               % 高速制动电流上限 [A]
+cfg.FastSlew = 4;                 % 高速制动电流斜率 [A/s]
+cfg.MaxRpm = 1200;                   % 实机正转命令上限 [rpm]
 cfg.TrialMs = 5500;                % 单次低速实机测试最长时间，含校准 [ms]
-assert(cfg.CPR==10000 && cfg.PolePairs==3 && cfg.TripA<=1.0 && cfg.AlignA<=0.70 && cfg.MaxRpm<=600 && cfg.TrialMs<=6000);
+assert(cfg.CPR==10000 && cfg.PolePairs==3 && cfg.TripA<=1.0 && cfg.AlignA<=0.70 && cfg.MaxRpm<=1200 && cfg.TrialMs<=6000);
 assert(cfg.BrakeMaxA>0 && cfg.BrakeMaxA<=1 && cfg.BrakeMaxA<cfg.BrakeTripA && cfg.BrakeTripA<=1.35);
-assert(cfg.Speed.IqMax<cfg.DynoTripA && cfg.DynoTripA<=2.05 && cfg.BrakeSlew>0 && cfg.BrakeSlew<=8);
+assert(cfg.Speed.IqMax<cfg.FastTripA && cfg.DynoTripA<=2.05 && cfg.BrakeSlew>0 && cfg.BrakeSlew<=8);
+assert(cfg.FastTripA<=3.2 && cfg.FastBrakeTripA<=2.4 && cfg.FastBrakeA<=2 && cfg.FastSlew>0 && cfg.FastSlew<=4);
+assert(cfg.Current.MaxDutySpread<=0.75);
 assert(cfg.Timing.Fast==50e-6 && cfg.Timing.Speed==1e-3);
 assignin('base','FOC',rmfield(cfg,'Port'));
 end

@@ -1,6 +1,14 @@
-# CMFOC_XCP_Simulink_V1.4
+# CMFOC3.1 · ABZ 有感 1.5
 
-**独立例程**　[M1 强拖启动与 SMO 无感控制](https://github.com/a233a2/CMFOC_XCP_Simulink/tree/examples/smo) · [SMO 1.0 下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.0)。已实测 600 rpm、M2 短时 1 A 加载。两版模型与固件同名，请独立解压并配套使用。下文为有感主线。
+ABZ 有感 1.5 仍使用同一份 SLX，新增 1200 rpm 分级制动试验和分层中文注释。2 A 档 ABZ 实测 1200.01 rpm，加载最低 1184.48 rpm，卸载最高 1214.59 rpm。 仅验证短时正向加载。
+
+[本版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.5) · [1200 rpm 操作和实测](docs/FAST.md) · [配套部署教程](docs/DEPLOY.md)
+
+![高速对拖](docs/fast.png)
+
+## 有感 V1.4 基线说明与历史数据
+
+**独立例程**　[M1 强拖启动与 SMO 无感控制](https://github.com/a233a2/CMFOC_XCP_Simulink/tree/examples/smo) · [SMO 1.1 下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.1)。已实测 600 rpm、M2 短时 1 A 加载。两版模型与固件同名，请独立解压并配套使用。下文为有感主线。
 
 面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。M1 控制转速，M2 可在单独定向后施加反向转矩。
 

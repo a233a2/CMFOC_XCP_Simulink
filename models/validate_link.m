@@ -1,12 +1,16 @@
 function data=validate_link(test,target)
 % 静止采样和虚拟电机均无物理驱动。实机入口需明确调用，完成后自动停止。
 if nargin<1,test='idle';end
-assert(any(strcmp(test,{'idle','virtual','hand','trial','tune','cycle','align','dyno','power'})),'请使用完整的实验名称');
+assert(any(strcmp(test,{'idle','virtual','hand','trial','tune','cycle','align','dyno','power','fast'})),'请使用完整的实验名称');
 test=char(test);
 if strcmp(test,'tune'),assert(nargin==1,'tune 使用固定的 300→450→300 rpm 序列');end
 if nargin<2,target=30;end
 label=test; levels=[.1 .2]; speed=300;
-if strcmp(test,'power')
+if strcmp(test,'fast')
+    assert(nargin==2 && isscalar(target) && ismember(target,[0 1 2]),'fast 需要指定 0、1 或 2 A');
+    speed=1200;levels=target;
+    label=sprintf('fast_%dA',target);
+elseif strcmp(test,'power')
     assert(nargin==2 && isscalar(target) && ismember(target,[0.5 1]),'power 第二参数为 0.5 或 1 A');
     speed=600;
     if target==.5,levels=[.2 .5];else,levels=[.75 1];end
@@ -47,14 +51,14 @@ elseif strcmp(test,'virtual')
     write('Speed rpm',60);pause(2);
     write('Speed rpm',30);pause(2);
     write('Mode',0);pause(.8);
-elseif any(strcmp(test,{'cycle','align','dyno','power'}))
+elseif any(strcmp(test,{'cycle','align','dyno','power','fast'}))
     % 单个 XCP 会话。先撤销模式，再清除心跳，停稳后方可重新武装。
     if strcmp(test,'cycle')
         mode=3; durations=[11 5];
     elseif strcmp(test,'align')
         mode=4; durations=2.9;
     else
-        mode=5; durations=8.7+0.65*(speed==600);
+        mode=5; durations=8.7+0.65*(speed==600)+0.70*(speed==1200);
     end
     for duration=durations
         write('Load A',0);write('Speed rpm',speed);write('Mode',mode);
@@ -64,7 +68,11 @@ elseif any(strcmp(test,{'cycle','align','dyno','power'}))
             x=toc(clockStart);
             if mode==5
                 u=x-0.65*(speed==600);
-                amps=levels(1)*(u>=4.5 && u<5.5)+levels(2)*(u>=6.5 && u<7.5);
+                if speed==1200
+                    amps=levels(1)*(x>=7.05 && x<8.45);
+                else
+                    amps=levels(1)*(u>=4.5 && u<5.5)+levels(2)*(u>=6.5 && u<7.5);
+                end
                 if amps~=prev
                     set_param([m '/Load A'],'Value',sprintf('%.17g',double(single(amps))));
                     prev=amps;
@@ -129,10 +137,10 @@ assert(contains(txt,'EXT_MODEL_STOP') && contains(txt,'EXT_DISCONNECT_CONFIRMED'
 assert(all(dt>0) && abs(1/mean(dt)-500)<15 && numel(t)>500);
 assert(all(isfinite(data),'all') && all(data(:,7)>22 & data(:,7)<26) && all(data(:,17)==0));
 mask=1;
-if strcmp(test,'align'),mask=2;elseif ismember(test,{'dyno','power'}),mask=3;end
+if strcmp(test,'align'),mask=2;elseif ismember(test,{'dyno','power','fast'}),mask=3;end
 assert(all(ismember(data(:,15),[0 1 mask])) && data(end,15)==0);
 if strcmp(test,'align'),assert(~any(data(:,15)==1));end
-if ~ismember(test,{'trial','tune','cycle','align','dyno','power'}),assert(all(data(:,15)==0));end
+if ~ismember(test,{'trial','tune','cycle','align','dyno','power','fast'}),assert(all(data(:,15)==0));end
 assert(all(data(:,14)==0),'检测到板端故障，请检查 CSV 的 Fault 列');
 switch test
 case 'idle'
@@ -158,14 +166,14 @@ case 'cycle'
     fprintf('M1 on %.3f s, %.3f s\n',t(ends)-t(starts));
 case 'align'
     assert(any(data(:,15)==2) && any(data(:,13)==9 & data(:,26)==1));
-case {'dyno','power'}
+case {'dyno','power','fast'}
     assert(any(data(:,15)==3) && ~any(data(:,15)==2));
     for amp=levels
-        ix=find(abs(data(:,23)-amp)<.001 & data(:,15)==3);
+        ix=find(abs(data(:,23)-amp)<.001 & data(:,15)==3 & (speed~=1200 | data(:,3)>1100));
         assert(numel(ix)>300 && abs(mean(data(ix,24))-amp)<.02);
         tail=ix(end-199:end);
         fprintf('Brake %.2f A, measured %.3f A, drive %.3f A, rpm %.2f +/- %.2f\n',amp,mean(data(tail,24)),mean(data(tail,11)),mean(data(tail,3)),std(data(tail,3)));
-        assert(abs(mean(data(tail,3))-speed)<5 && std(data(tail,3))<5,'加载稳态速度未通过');
+        assert(abs(mean(data(tail,3))-speed)<5 && std(data(tail,3))<5+3*(speed==1200),'加载稳态速度未通过');
     end
 case 'tune'
     check_speed_steps(fullfile(folder,'build','tune.csv'));

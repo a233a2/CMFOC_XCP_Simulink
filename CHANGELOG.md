@@ -1,5 +1,9 @@
 # 版本定位
 
+## ABZ 有感 1.5 · 2026-12-16
+
+ABZ 有感 1.5 仍使用同一份 SLX，新增 1200 rpm 分级制动试验和分层中文注释。2 A 档 ABZ 实测 1200.01 rpm，加载最低 1184.48 rpm，卸载最高 1214.59 rpm。 仅验证短时正向加载。 [实测与使用限制](docs/FAST.md)。升级请同步更换 SLX、ELF、HEX。
+
 | 版本 | 适用场景 | 固件关系 |
 | --- | --- | --- |
 | [V1.4](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4) | 600 rpm 双机分级对拖，M2 短时制动 Iq 至 1 A | 同步更新 SLX、ELF、HEX 及脚本 |

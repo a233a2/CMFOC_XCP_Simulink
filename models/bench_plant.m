@@ -9,7 +9,16 @@ c=cos(angle); s=sin(angle);
 ia=c*d-s*q;
 ib=-ia/2+sqrt(3)/2*(s*d+c*q);
 speed=w*60/(2*pi);
-x=single([ia;ib;24;angle;speed;double(target);0;1;1]);
+persistent rampCmd torqueCmd
+if isempty(rampCmd),rampCmd=0;torqueCmd=0;end
+if target>600
+    rampCmd=min(double(target),rampCmd+dt*340);
+    torqueCmd=min(double(loadNm),torqueCmd+dt*4*1.5*FOC.PolePairs*FOC.Flux);
+    loadNm=torqueCmd;
+else
+    rampCmd=double(target);
+end
+x=single([ia;ib;24;angle;speed;rampCmd;0;1;1]);
 p=double(duty(:));
 alpha=8*(2*p(1)-p(2)-p(3));
 beta=24*(p(2)-p(3))/sqrt(3);

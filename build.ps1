@@ -24,7 +24,7 @@ try {
    }
  }
  if ($top.release -ne '2024b' -or $foc.release -ne '2024b'){throw 'Use MATLAB R2024b'}
- $hdr=foreach($key in 'Baud','CPR','PolePairs','Rs','Ld','Lq','Flux','Inertia','Drag','AlignA','TripA','DynoTripA','BrakeTripA','BrakeMaxA','BrakeSlew','MaxRpm','TrialMs'){
+ $hdr=foreach($key in 'Baud','CPR','PolePairs','Rs','Ld','Lq','Flux','Inertia','Drag','AlignA','TripA','DynoTripA','BrakeTripA','BrakeMaxA','BrakeSlew','FastTripA','FastBrakeTripA','FastBrakeA','FastSlew','MaxRpm','TrialMs'){
     $val=([double]$cfg.$key).ToString('G12',[Globalization.CultureInfo]::InvariantCulture)
     "#define CM31_$($key.ToUpperInvariant()) ($val)"
  }
