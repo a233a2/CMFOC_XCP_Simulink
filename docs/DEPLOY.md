@@ -1,16 +1,18 @@
 # 从下载到首次采集
 
+请先阅读[新版通信配置与限制](LINK.md)。首次部署后在无驱动状态验证通信，旧版高速档结果仅供参考。
+
 高速档请完成部署后按 [1200 rpm 独立实测步骤](FAST.md) 操作。下文的 600 rpm 及以下试验保留原有流程。
 
 ## 1. 确认硬件和工具
 
-本工程针对 CMFOC3.1、GD32F527RM、8 MHz 晶振、200 MHz 内核。不要将 HEX 写入 3.0 板。3.1 的母线分压进入 PA4，M1 ABZ 使用 TIMER1，两台电机的抱闸与电机控制分开处理。
+本工程针对 CMFOC3.1、GD32F527RM、8 MHz 晶振、192 MHz 内核。不要将 HEX 写入 3.0 板。3.1 的母线分压进入 PA4，M1 ABZ 使用 TIMER1，两台电机的抱闸与电机控制分开处理。
 
 | 项目 | 本次验证配置 |
 | --- | --- |
 | 主机 | Windows，MATLAB R2024b Update 6，Simulink，Simulink Coder，Embedded Coder。离线对象含 MATLAB Function 块 |
 | 实机 | 两台 Kinco SMC60S-0020-30ABK-3DSH-(5)，3 极对，2500 线，每圈 10000 计数，刚性联轴 |
-| 串口 | CH343，COM10，2000000 baud，8N1。适配器 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑 |
+| 串口 | CH343，COM10，6000000 baud，8N1。适配器 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑 |
 | M1 编码器 | 通过 ABZ 转接板接 J32，A 到 PA15，B 到 PB3，Z 到 PC9。编码器侧 5 V，MCU 侧 3.3 V |
 | M2 | J33，PA0 / PA1 TIMER4，PC14 Z，TIMER7 互补输出，PA6 BKIN，PC2 / PC3 电流采样 |
 | M1 功率级 | TIMER0，PC0 / PC1 采样，PB12 为 BKIN，PD2 为故障输入 |
@@ -21,10 +23,10 @@
 
 ## 2. 获取同版本的模型与固件
 
-下载 [SMO 无感 1.1 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.1) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [SMO 无感 1.2 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.2) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_SMO_V1.1 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_SMO_V1.2 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -130,5 +132,5 @@ V1.4 的 M1 速度 PI 输出限幅为 ±1.75 A，积分范围 −0.65～1.60 A�
 - Speed rpm、Mode、Test word 是在线命令。电机参数、控制增益、限幅和波特率编译进固件。修改这类参数或 SLX 结构后，重新生成、编译并配套烧录。仅修改离线对象无需烧录。Normal 内的 bench_plant.m 已嵌入 MATLAB Function，直接修改脚本文件不会同步改动现存 SLX。
 - 若 Init 提示 Incorrect arguments supplied to loadBuildInfo，先关闭模型，按第 2 节在本机执行 generate_code。不要复制其他电脑的 build 缓存。
 - 如果提示 OPEN_PROTOCOL 校验和不匹配，核对版本、ELF 路径、板上 HEX 及是否有其他工程的模型同名。若 DWARF Parser 报错，检查是否误用了 strip 过的 ELF。
-- 若 SHORT_DOWNLOAD 超时，检查串口独占、交叉接线、共地、波特率和 Errors。退出后等待断开确认再连接。500 Hz 上传针对当前 26 路数据核验过，不能由此推断扩大通道数后仍可保持同一帧率。
+- 若 SHORT_DOWNLOAD 超时，检查串口独占、交叉接线、共地、波特率和 Errors。退出后等待断开确认再连接。1 kHz 上传针对当前 26 路数据核验过，不能由此推断扩大通道数后仍可保持同一帧率。
 - 连不上时先让台架进入无驱动状态，再检查串口与供电。不要用增大限流、取消保护或强制使能来排查通信。

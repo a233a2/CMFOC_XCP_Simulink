@@ -1,7 +1,8 @@
 function cfg=PreRUN()
 % CMFOC3.1 | M1 调速 / M2 加载，Kinco 200W 对拖台。修改硬件或 PI 参数后重新生成并烧录。
 cfg.Port = 'COM10';                % CH343 串口，可直接修改，无需重新烧录
-cfg.Baud = 2000000;                % 串口波特率，50 MHz APB1 整除
+cfg.Baud = 6000000;                % CH343 波特率，APB1 为 48 MHz，主机与固件必须一致
+assert(ismember(cfg.Baud,[2000000 3000000 4000000 6000000]));
 cfg.CPR = 10000;                   % 编码器 2500 线，正交四倍频
 cfg.PolePairs = 3;                 % 极对数
 cfg.Rs = 0.8;                      % 每相电阻 [Ω]

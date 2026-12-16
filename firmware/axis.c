@@ -82,7 +82,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     if(!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOA)&GPIO_PIN_6) || bsp_bridge_brk_flag_get(1) ||
        (load.active && !bsp_bridge_is_poen_active(1))){stop(DRIVER);return;}
     if(load.offsetU<1700 || load.offsetU>2400 || load.offsetV<1700 || load.offsetV>2400){stop(ADC_BAD);return;}
-    if(s->interval_ticks<8000 || s->interval_ticks>12000){stop(TIMING);return;}
+    if(s->interval_ticks<BSP_CORE_HZ/25000U || s->interval_ticks>3U*(BSP_CORE_HZ/50000U)){stop(TIMING);return;}
     const float trip=(!cal && cmd.rpm==1200)?CM31_FASTBRAKETRIPA:(!cal && cmd.rpm==600)?CM31_BRAKETRIPA:CM31_TRIPA;
     if(fabsf(load.ia)>=trip || fabsf(load.ib)>=trip || fabsf(load.ia+load.ib)>=trip){stop(PHASE_OC);return;}
     if(bsp_temp_get_c10(1)<0 || bsp_temp_get_c10(1)>750){stop(THERMAL);return;}
@@ -330,7 +330,7 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
     }
     if(mon.mode==DYNO && cmd.rpm!=dyno_speed){stop(BAD_VALUE);return;}
     if(cmd.mode!=(float)mon.mode || !(cmd.rpm>=0 && cmd.rpm<=CM31_MAXRPM)){stop(BAD_VALUE);return;}
-    if(mon.mode>=PHYSICAL && (s->interval_ticks<8000 || s->interval_ticks>12000 ||
+    if(mon.mode>=PHYSICAL && (s->interval_ticks<BSP_CORE_HZ/25000U || s->interval_ticks>3U*(BSP_CORE_HZ/50000U) ||
         (mon.mode==PHYSICAL && mon.z-last_z>32U))){stop(TIMING);return;}
     run_step(mon.mode>=PHYSICAL,count);
     const uint32_t elapsed=bsp_dwt_cycles()-entry;
@@ -345,7 +345,7 @@ void axis_snapshot(float *v)
     v[9]=mon.id;v[10]=mon.iq;v[11]=mon.iqref;v[12]=mon.state;v[13]=mon.fault;
     v[14]=(bsp_bridge_is_poen_active(0)?1:0)+
         (((RCU_APB2EN & RCU_APB2EN_TIMER7EN)!=0 && bsp_bridge_is_poen_active(1))?2:0);
-    v[15]=mon.peak*0.005f;v[19]=mon.sim_ia;
+    v[15]=mon.peak*(1.0e6f/BSP_CORE_HZ);v[19]=mon.sim_ia;
     v[20]=load.count; v[21]=load.speed; v[22]=load.request; v[23]=load.iq; v[24]=load.id; v[25]=load.valid;
     __enable_irq();
 }

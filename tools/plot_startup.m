@@ -4,13 +4,13 @@ b=readtable(csv);
 assert(all(b.Fault==0) && b.Pwm(end)==0);
 b=b(b.State==8 & b.Pwm>0,:);
 t=b.Time_s-b.Time_s(1);
-% 依据该版固件的两段限速重建参考，500 Hz 上传量化误差约一帧。
+% 依据该版固件的两段限速重建参考，上传量化误差约一帧。
 r=min(b.Command_rpm,100*min(.3,t)+340*max(0,t-.3));
 handoff=.3+(155-30)/340;
 f=figure('Visible','off','Color','w','Position',[40 40 1100 700]);
 cleanup=onCleanup(@() close(f));
 L=tiledlayout(f,2,1,'Padding','compact');
-title(L,'CMFOC3.1    |    Forced start and SMO takeover    ·    500 Hz XCP');
+title(L,sprintf('CMFOC3.1    |    Forced start and SMO takeover    ·    %d Hz XCP',round(1/median(diff(t)))));
 nexttile;plot(t,b.Feedback_rpm,t,b.Smo_rpm,t,r,'k--');
 ylabel('Speed (rpm)');legend('ABZ','SMO','Ramp (reconstructed)','Location','northwest','AutoUpdate','off');
 xline(handoff,':','155 rpm');grid on;xlim([0 2.5]);

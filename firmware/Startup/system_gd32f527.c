@@ -34,9 +34,9 @@
 
 #define VECT_TAB_OFFSET   (uint32_t)0x00            /* vector table base offset */
  
-/* CMFOC3 system clock selection (default 200 MHz on 8 MHz HXTAL with IRC16M fallback). */
-#if defined(CMFOC3_CLOCK_200M)
-#define __SYSTEM_CLOCK_200M_PLL_8M_HXTAL        (uint32_t)(200000000)
+/* CMFOC3 system clock selection (default 192 MHz on 8 MHz HXTAL with IRC16M fallback). */
+#if defined(CMFOC3_CLOCK_192M)
+#define __SYSTEM_CLOCK_192M_PLL_8M_HXTAL        (uint32_t)(192000000)
 #elif defined(CMFOC3_CLOCK_120M)
 #define __SYSTEM_CLOCK_120M_PLL_IRC16M          (uint32_t)(120000000)
 #else
@@ -50,7 +50,7 @@
 //#define __SYSTEM_CLOCK_168M_PLL_8M_HXTAL        (uint32_t)(168000000)
 //#define __SYSTEM_CLOCK_168M_PLL_25M_HXTAL       (uint32_t)(168000000)
 //#define __SYSTEM_CLOCK_200M_PLL_IRC16M          (uint32_t)(200000000)
-//#define __SYSTEM_CLOCK_200M_PLL_8M_HXTAL        (uint32_t)(200000000)
+//#define __SYSTEM_CLOCK_192M_PLL_8M_HXTAL        (uint32_t)(192000000)
 //#define __SYSTEM_CLOCK_200M_PLL_25M_HXTAL       (uint32_t)(200000000)
 
 /* The following is to prevent Vcore fluctuations caused by frequency switching. 
@@ -128,9 +128,9 @@ static void system_clock_168m_25m_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_200M_PLL_IRC16M)
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_200M_PLL_IRC16M;
 static void system_clock_200m_irc16m(void);
-#elif defined (__SYSTEM_CLOCK_200M_PLL_8M_HXTAL)
-uint32_t SystemCoreClock = __SYSTEM_CLOCK_200M_PLL_8M_HXTAL;
-static void system_clock_200m_8m_hxtal(void);
+#elif defined (__SYSTEM_CLOCK_192M_PLL_8M_HXTAL)
+uint32_t SystemCoreClock = __SYSTEM_CLOCK_192M_PLL_8M_HXTAL;
+static void system_clock_192m_8m_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_200M_PLL_25M_HXTAL)
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_200M_PLL_25M_HXTAL;
 static void system_clock_200m_25m_hxtal(void);
@@ -229,8 +229,8 @@ static void system_clock_config(void)
     system_clock_168m_25m_hxtal();
 #elif defined (__SYSTEM_CLOCK_200M_PLL_IRC16M)
     system_clock_200m_irc16m();
-#elif defined (__SYSTEM_CLOCK_200M_PLL_8M_HXTAL)
-    system_clock_200m_8m_hxtal();
+#elif defined (__SYSTEM_CLOCK_192M_PLL_8M_HXTAL)
+    system_clock_192m_8m_hxtal();
 #elif defined (__SYSTEM_CLOCK_200M_PLL_25M_HXTAL)
     system_clock_200m_25m_hxtal();
 #endif /* __SYSTEM_CLOCK_IRC16M */   
@@ -822,14 +822,14 @@ static void system_clock_200m_irc16m(void)
     }
 }
 
-#elif defined (__SYSTEM_CLOCK_200M_PLL_8M_HXTAL)
+#elif defined (__SYSTEM_CLOCK_192M_PLL_8M_HXTAL)
 /*!
-    \brief      configure the system clock to 200M by PLL which selects HXTAL(8M) as its clock source
+    \brief      configure the system clock to 192M by PLL which selects HXTAL(8M) as its clock source
     \param[in]  none
     \param[out] none
     \retval     none
 */
-static void system_clock_200m_8m_hxtal(void)
+static void system_clock_192m_8m_hxtal(void)
 {
     uint32_t timeout = 0U;
     uint32_t stab_flag = 0U;
@@ -844,7 +844,7 @@ static void system_clock_200m_8m_hxtal(void)
         stab_flag = (RCU_CTL & RCU_CTL_HXTALSTB);
     }while((0U == stab_flag) && (HXTAL_STARTUP_TIMEOUT != timeout));
 
-    /* If HXTAL fails to start (e.g., unpopulated crystal), safely fall back to IRC16M -> 200 MHz */
+    /* If HXTAL fails to start (e.g., unpopulated crystal), safely fall back to IRC16M -> 192 MHz */
     uint32_t use_hxtal = 1U;
     if(0U == (RCU_CTL & RCU_CTL_HXTALSTB)){
         RCU_CTL &= ~RCU_CTL_HXTALEN;
@@ -862,14 +862,14 @@ static void system_clock_200m_8m_hxtal(void)
     /* APB1 = AHB/4 */
     RCU_CFG0 |= RCU_APB1_CKAHB_DIV4;
 
-    /* Configure the main PLL: VCO = 400 MHz, PLL_P = 2 -> 200 MHz, PLL_Q = 9 */
+    /* Configure the main PLL: VCO = 384 MHz, PLL_P = 2 -> 192 MHz, PLL_Q = 9 */
     if(0U != use_hxtal){
-        /* HXTAL (8 MHz): PSC = 8, PLL_N = 400, PLL_P = 2, PLL_Q = 9 */
-        RCU_PLL = (8U | (400U << 6U) | (((2U >> 1U) - 1U) << 16U) |
+        /* HXTAL (8 MHz): PSC = 8, PLL_N = 384, PLL_P = 2, PLL_Q = 9 */
+        RCU_PLL = (8U | (384U << 6U) | (((2U >> 1U) - 1U) << 16U) |
                        (RCU_PLLSRC_HXTAL) | (9U << 24U));
     } else {
-        /* Fallback IRC16M (16 MHz): PSC = 16, PLL_N = 400, PLL_P = 2, PLL_Q = 9 */
-        RCU_PLL = (16U | (400U << 6U) | (((2U >> 1U) - 1U) << 16U) |
+        /* Fallback IRC16M (16 MHz): PSC = 16, PLL_N = 384, PLL_P = 2, PLL_Q = 9 */
+        RCU_PLL = (16U | (384U << 6U) | (((2U >> 1U) - 1U) << 16U) |
                        (RCU_PLLSRC_IRC16M) | (9U << 24U));
     }
 
@@ -880,7 +880,7 @@ static void system_clock_200m_8m_hxtal(void)
     while(0U == (RCU_CTL & RCU_CTL_PLLSTB)){
     }
     
-    /* Enable the high-drive to extend the clock frequency to 200 Mhz */
+    /* Enable the high-drive to extend the clock frequency to 192 MHz */
     PMU_CTL |= PMU_CTL_HDEN;
     while(0U == (PMU_CS & PMU_CS_HDRF)){
     }

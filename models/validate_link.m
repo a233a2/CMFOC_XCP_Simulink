@@ -1,10 +1,11 @@
 function data=validate_link(test,target)
 % 静止采样和虚拟电机均无物理驱动。实机入口需明确调用，完成后自动停止。
 if nargin<1,test='idle';end
-assert(any(strcmp(test,{'idle','virtual','hand','trial','tune','cycle','align','dyno','power','fast'})),'请使用完整的实验名称');
+assert(any(strcmp(test,{'idle','stream','virtual','hand','trial','tune','cycle','align','dyno','power','fast'})),'请使用完整的实验名称');
 test=char(test);
 if strcmp(test,'tune'),assert(nargin==1,'tune 使用固定的 300→450→300 rpm 序列');end
 if nargin<2,target=30;end
+if strcmp(test,'stream'),assert(isscalar(target) && target>=20 && target<=300,'stream 时长 20 至 300 秒');end
 label=test; levels=[.1 .2]; speed=300;
 if strcmp(test,'fast')
     assert(nargin==2 && isscalar(target) && ismember(target,[0 1 2]),'fast 需要指定 0、1 或 2 A');
@@ -15,7 +16,7 @@ elseif strcmp(test,'power')
     speed=600;
     if target==.5,levels=[.2 .5];else,levels=[.75 1];end
     label=sprintf('power_%dmA',round(1000*target));
-else
+elseif ~strcmp(test,'stream')
     assert(isscalar(target) && any(target==[30 300 450 600]) && (target==30 || strcmp(test,'trial')));
 end
 if strcmp(test,'trial'),assert(target>=300);label=sprintf('trial_%d',target);end
@@ -31,6 +32,7 @@ open_system(fullfile(folder,[m '.slx']));
 cleanup=onCleanup(@() close_test(m));
 args=get_param(m,'ExtModeMexArgs');
 set_param(m,'ExtModeMexArgs',['1' args(2:end)]);
+sldiagviewer.diary('off');
 protocol=fullfile(folder,'build',[label '-protocol.log']);
 if isfile(protocol),delete(protocol);end
 sldiagviewer.diary(protocol);
@@ -44,7 +46,19 @@ pause(1);
 assert(strcmp(get_param(m,'ExtModeConnected'),'on'));
 fprintf('CONNECTED %s mode 0\n',test);
 write=@(name,x)set_param([m '/' name],'Value',num2str(x));
-if strcmp(test,'hand')
+if strcmp(test,'stream')
+    % 保持 Mode、Lease 和负载为零。只写回显字，验证整个链路。
+    duration=tic;costs=zeros(1,100);
+    for k=1:numel(costs)
+        startWrite=tic;
+        write('Test word',1000+k);
+        costs(k)=toc(startWrite);
+        pause(.06);
+    end
+    pause(max(0,target-toc(duration)));
+    sorted=sort(costs);
+    fprintf('SetParam host ms median %.2f p95 %.2f max %.2f\n',median(costs)*1000,1000*sorted(95),1000*sorted(end));
+elseif strcmp(test,'hand')
     fprintf('HAND READY 45 s\n');pause(45);
 elseif strcmp(test,'virtual')
     write('Speed rpm',300);write('Mode',1);pause(2.7);
@@ -135,7 +149,7 @@ dt=diff(t);
 fprintf('%s %d frames %.2f Hz max gap %.2f ms, bus %.2f..%.2f V, current peak %.3f A, peak %.2f us, errors %g\n',test,numel(t),1/mean(dt),max(dt)*1000,min(data(:,7)),max(data(:,7)),max(abs(data(:,8:9)),[],'all'),max(data(:,16)),max(data(:,17)));
 fprintf('PWM %s state %s faults %s, raw count %d..%d change %+d Z %+d rpm %.1f..%.1f\n',mat2str(unique(data(:,15)).'),mat2str(unique(data(:,13),'stable').'),mat2str(unique(data(:,14)).'),min(data(:,5)),max(data(:,5)),data(end,5)-data(1,5),data(end,6)-data(1,6),min(data(:,4)),max(data(:,4)));
 assert(contains(txt,'EXT_MODEL_STOP') && contains(txt,'EXT_DISCONNECT_CONFIRMED'),'Native disconnect confirmation missing');
-assert(all(dt>0) && abs(1/mean(dt)-500)<15 && numel(t)>500);
+assert(all(abs(dt-.001)<1e-6) && all(diff(data(:,18))==1) && numel(t)>500);
 assert(all(isfinite(data),'all') && all(data(:,7)>22 & data(:,7)<26) && all(data(:,17)==0));
 mask=1;
 if strcmp(test,'align'),mask=2;elseif ismember(test,{'dyno','power','fast'}),mask=3;end
@@ -144,6 +158,8 @@ if strcmp(test,'align'),assert(~any(data(:,15)==1));end
 if ~ismember(test,{'trial','tune','cycle','align','dyno','power','fast'}),assert(all(data(:,15)==0));end
 assert(all(data(:,14)==0),'检测到板端故障，请检查 CSV 的 Fault 列');
 switch test
+case 'stream'
+    assert(all(data(:,1)==0) && all(ismember(1001:1100,data(:,19))) && numel(t)>=(target-1)*1000);
 case 'idle'
     assert(all(ismember(101:112,data(:,19))) && any(data(:,2)==60) && data(end,2)==30);
 case 'virtual'
@@ -156,8 +172,8 @@ case 'cycle'
     starts=find(diff([false;on])==1);ends=find(diff([on;false])==-1);
     assert(numel(starts)==2 && t(ends(1))-t(starts(1))>10 && t(starts(2))-t(ends(1))>1);
     for i=1:2
-        assert(abs(mean(data(ends(i)-399:ends(i),3))-300)<5);
-        assert(all(abs(data(ends(i)+250:ends(i)+350,4))<3));
+        assert(abs(mean(data(ends(i)-799:ends(i),3))-300)<5);
+        assert(all(abs(data(ends(i)+500:ends(i)+700,4))<3));
     end
     fprintf('M1 on %.3f s, %.3f s\n',t(ends)-t(starts));
 case 'align'
@@ -166,8 +182,8 @@ case {'dyno','power','fast'}
     assert(any(data(:,15)==3) && ~any(data(:,15)==2));
     for amp=levels
         ix=find(abs(data(:,23)-amp)<.001 & data(:,15)==3 & (speed~=1200 | data(:,3)>1100));
-        assert(numel(ix)>300 && abs(mean(data(ix,24))-amp)<.02);
-        tail=ix(end-199:end);
+        assert(numel(ix)>600 && abs(mean(data(ix,24))-amp)<.02);
+        tail=ix(end-399:end);
         fprintf('Brake %.2f A, measured %.3f A, drive %.3f A, rpm %.2f +/- %.2f\n',amp,mean(data(tail,24)),mean(data(tail,11)),mean(data(tail,3)),std(data(tail,3)));
         assert(abs(mean(data(tail,3))-speed)<5 && std(data(tail,3))<5+3*(speed==1200),'加载稳态速度未通过');
     end
@@ -177,7 +193,7 @@ case 'trial'
     q=data(:,1)==2 & data(:,13)==8 & data(:,15)==1;
     ix=find(q);
     assert(nnz(q)>800 && any(data(:,13)==9),'未完成实机试验');
-    ix=ix(end-399:end);
+    ix=ix(end-799:end);
     rpm=abs(data(ix(end),5)-data(ix(1),5))*60/cfg.CPR/(t(ix(end))-t(ix(1)));
     v=data(ix,3);
     fprintf('Last 0.8 s: count %.2f, feedback %.2f +/- %.2f, iq %.3f, peak ref %.3f A\n',rpm,mean(v),std(v),mean(data(ix,11)),max(abs(data(q,12))));
@@ -189,6 +205,7 @@ fprintf('PASS %s\n',test);
 end
 
 function close_test(m)
+logCleanup=onCleanup(@()sldiagviewer.diary('off')); %#ok<NASGU>
 if bdIsLoaded(m)
     if strcmp(get_param(m,'ExtModeConnected'),'on')
         set_param(m,'SimulationCommand','stop');

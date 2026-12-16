@@ -1,12 +1,13 @@
 function stats=plot_dyno(csv,png)
-% 仅分析已采集的实机 CSV，不连接串口。所有曲线保留 XCP 原始 500 Hz 样点。
+% 仅分析已采集的实机 CSV，不连接串口。所有曲线保留 XCP 原始 上传样点。
 root=fileparts(fileparts(mfilename('fullpath')));
 if nargin<1,csv=fullfile(root,'models','build','dyno.csv');end
 if nargin<2,png=fullfile(root,'models','build','dyno.png');end
 a=readtable(csv);
 assert(all(a.Errors==0 & a.Fault==0) && a.Pwm(end)==0);
 b=a(a.Mode==5 & a.State==8 & a.Pwm==3,:);
-assert(height(b)>800 && all(diff(b.Step)==2) && max(diff(b.Time_s))<.0021);
+stride=median(diff(b.Step)); hz=1000/stride;
+assert(ismember(stride,[1 2]) && height(b)>800 && all(diff(b.Step)==stride) && max(diff(b.Time_s))<.0021);
 % 以给定开始上升、开始下降为边沿，卸载斜坡也包含在速度极值窗口内。
 moving=abs(diff(b.BrakeRef_A))>2e-4;
 ix=find(moving & ~[false;moving(1:end-1)])+1;
@@ -16,8 +17,8 @@ goal=median(b.Command_rpm);
 amps=[max(b.BrakeRef_A(ix(1):ix(2))) max(b.BrakeRef_A(ix(3):ix(4)))];
 stats=zeros(4,6);
 for i=1:4
-    range=ix(i):ix(i)+149;
-    pre=ix(i)-150:ix(i)-1;post=ix(i)+180:ix(i)+399;
+    range=ix(i):ix(i)+round(.3*hz)-1;
+    pre=ix(i)-round(.3*hz):ix(i)-1;post=ix(i)+round(.36*hz):ix(i)+round(.8*hz)-1;
     if mod(i,2)==1
         [v,j]=min(b.Feedback_rpm(range));
         assert(abs(mean(b.BrakeIq_A(post))-amps((i+1)/2))<.02);
@@ -25,12 +26,12 @@ for i=1:4
     else
         [v,j]=max(b.Feedback_rpm(range));
     end
-    stats(i,:)=[edges(i),v,(j-1)*2,mean(b.Feedback_rpm(post)),mean(b.Iq_A(post)),mean(b.BrakeIq_A(post))];
+    stats(i,:)=[edges(i),v,(j-1)*stride,mean(b.Feedback_rpm(post)),mean(b.Iq_A(post)),mean(b.BrakeIq_A(post))];
 end
 disp(array2table(stats,'VariableNames',{'Edge_s','Extreme_rpm','Time_ms','After_rpm','Drive_A','Brake_A'}));
 f=figure('Visible','off','Color','white','Position',[5 5 1180 820]);cleanup=onCleanup(@()close(f));
 L=tiledlayout(f,4,1,'Padding','compact','TileSpacing','compact');
-title(L,sprintf('CMFOC3.1    |    SMO    ·    Kinco 200 W    ·    %d rpm    ·    500 Hz XCP',goal),'FontSize',17);
+title(L,sprintf('CMFOC3.1    |    SMO    ·    Kinco 200 W    ·    %d rpm    ·    %d Hz XCP',goal,hz),'FontSize',17);
 blue=[.04 .34 .63];orange=[.84 .3 .05];green=[0 .47 .39];gray=[.30 .36 .43];
 xlim1=[-.53 edges(end)+.81];
 p=nexttile(L,[2 1]);

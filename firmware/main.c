@@ -41,12 +41,15 @@ static void service(void)
     float *v=CM31_M1_XCP_U.Board;
     axis_snapshot(v);
     v[16]=cmfoc3_uart_rx_errors+cmfoc3_uart_rx_overflows+cmfoc3_uart_rx_frame_errors+
-        cmfoc3_uart_tx_drain_timeouts+rejected;
+        cmfoc3_uart_tx_drain_timeouts+rejected+missed;
     v[17]=steps;v[18]=OUT.EchoCmd;
     daq_time=rtmGetT(XCP_MODEL);
     CM31_M1_XCP_step();
     axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd,OUT.LoadCmd);
-    if(steps++%2==0){pending=true;}
+    /* Every XCP step produces one DAQ sample. Count unserved events. */
+    if(pending){rejected++;}
+    ++steps;
+    pending=true;
 }
 void cmfoc3_xcp_sleep(uint32_T sec,uint32_T us)
 {
