@@ -2,11 +2,18 @@
 
 | 版本 | 适用场景 | 固件关系 |
 | --- | --- | --- |
+| [V1.4](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4) | 600 rpm 双机分级对拖，M2 短时制动 Iq 至 1 A | 同步更新 SLX、ELF、HEX 及脚本 |
 | [V1.3](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.3) | M1 续期启停和双 ABZ 小电流主动对拖 | 必须更新 SLX、ELF 和 HEX |
 | [V1.2.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2.1) | 单次闭环在线升降速 | 沿用 V1.2 的 HEX、ELF 和 SLX |
 | [V1.2](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.2) | 单 SLX，M1 编码器调速 30、300、600 rpm 限时实测 | 需要新版 HEX 和 ELF |
 | [V1.1](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.1) | 单 SLX，验证 Normal 与 External 切换 | 与 V1.0 共用固件 |
 | [V1.0](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.0) | 三模型，通信和首次 30 rpm 接管基线 | 速度波动较大 |
+
+## V1.4 · 2026-12-16
+
+- 7b3a6a8 新增 600 rpm 对拖和两级 power 脚本。M1 速度环输出上限调整至 1.75 A，正向积分上限 1.60 A。仅 600 rpm 对拖闭环提高相电流保护阈值，M2 制动斜率为 8 A/s。保留 300 rpm 小负载试验。
+- plot_dyno 从加载、卸载斜坡起点统计波动。两轮短测通过，1 A 档末段实测 599.99 rpm。详见[曲线与测量窗口](docs/BENCH.md)和[部署步骤](docs/DEPLOY.md)。
+- 仍使用单一 CM31_M1_XCP.slx。切换版本后重新生成本机构建信息，烧录同标签 HEX，配合相同版本 ELF。
 
 ## V1.3 · 2026-12-15
 

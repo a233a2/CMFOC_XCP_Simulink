@@ -1,14 +1,14 @@
-# CMFOC_XCP_Simulink_V1.3
+# CMFOC_XCP_Simulink_V1.4
 
 面向 **CMFOC3.1 / GD32F527RM / Kinco 200 W** 的 MATLAB R2024b 工程。板上运行 Simulink 生成的双环 FOC，电脑通过串口 XCP 修改给定、采集波形。M1 控制转速，M2 可在单独定向后施加反向转矩。
 
-**当前验证范围**　M1 在同一 XCP 会话运行约 11 秒、停稳、再启动。主动对拖在 300 rpm 下完成 0.10 A、0.20 A 两次加载和卸载。需要双 ABZ 和同版固件。仍未验证长时间带载或热平衡。
+**当前验证范围**　两台 Kinco 刚性联轴，M1 保持 600 rpm，M2 分两轮短时加载至 1 A。最高档制动 Iq 实测 0.999 A，末段转速 599.99 rpm，加载最低 579.05 rpm，卸载最高 622.10 rpm。需要双 ABZ、单独定向和同版固件。尚未验证持续带载和热平衡。
 
-[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.3)
+[部署教程](docs/DEPLOY.md) · [实测数据与局限](docs/BENCH.md) · [下载配套固件](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4)
 
 [300 → 450 → 300 rpm 在线调速实测](docs/BENCH.md) · [版本定位与改动](CHANGELOG.md)
 
-![双机对拖速度波动](docs/dyno.png)
+![600 rpm 对拖，M2 分别加载 0.75 A 和 1 A](docs/power_1000mA.png)
 
 ## 只需打开一个模型
 
@@ -20,7 +20,7 @@
 | External 外部模式 | 进入 1 kHz 监控面板，连接板卡后 500 Hz 上传。Mode=0 只采集，Mode=1 运行板载虚拟对象，Mode=2～5 为实机模式，均需脚本续期 |
 | 打开双环 FOC | 进入「离线闭环 / 双环 FOC」，修改 Clarke、Park、速度 PI、dq 电流 PI、逆 Park 和 SVPWM |
 
-[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.3 从同一份双环子系统生成固件，不需要另存控制器 SLX。从以前版本升级需要同步烧录 V1.3 固件，换目录首次连接前按教程生成本机构建信息。
+[PreRUN.m](models/PreRUN.m) 逐行说明串口、电机和调节器参数，打开时自动加载。请保留 models 下配套的 M 文件。V1.4 从同一份双环子系统生成固件，不需要另存控制器 SLX。从以前版本升级需要同步烧录 V1.4 固件，换目录首次连接前按教程生成本机构建信息。
 
 ![FOC 控制器](docs/CM31_M1_FOC.png)
 

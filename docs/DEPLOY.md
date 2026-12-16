@@ -15,14 +15,14 @@
 | 调试器 | DAPLink / CMSIS-DAP，SWD，连接 NRST。实测 xPack OpenOCD 0.12.0+dev1.16.0-01850-geb6f2745b-dirty，需要内置 gd32f527 flash 驱动 |
 | 源码编译 | Arm GNU Toolchain 15.2.Rel1，arm-none-eabi-gcc 15.2.1，PowerShell 7。使用预编译包可以跳过 GCC |
 
-断电接线。先固定双机和联轴器，确认线缆及人员远离轴系，有独立断电手段。实测条件为 24 V、台式电源限流 1 A，两台抱闸均已释放。M2 在模式 4、5 可主动输出，在其他模式随轴被动旋转。烧录会覆盖现有应用，应在轴系停止、原程序禁用输出时进行。不要在转动时用 SWD 暂停 CPU。
+断电接线。先固定双机和联轴器，确认线缆及人员远离轴系，有独立断电手段。V1.4 的 600 rpm 对拖实测使用 24 V、台式电源限流 5 A，两台抱闸均已释放。V1.3 的 300 rpm 记录使用 24 V、限流 1 A。M2 在模式 4、5 可主动输出，在其他模式随轴被动旋转。烧录会覆盖现有应用，应在轴系停止、原程序禁用输出时进行。不要在转动时用 SWD 暂停 CPU。
 
 ## 2. 获取同版本的模型与固件
 
-下载 [V1.3 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.3) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
+下载 [V1.4 Release](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.4) 中的 Source code (zip)，解压到较短、可写的目录，例如 `D:\CM31`。也可在 PowerShell 中执行
 
 ```powershell
-git clone --branch CMFOC_XCP_Simulink_V1.3 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
+git clone --branch CMFOC_XCP_Simulink_V1.4 https://github.com/a233a2/CMFOC_XCP_Simulink.git D:\CM31
 Set-Location D:\CM31
 ```
 
@@ -72,7 +72,7 @@ OpenOcdRoot 下应同时有 bin/openocd.exe 与 openocd/scripts。先探测，�
 
 ## 4. 单文件切换
 
-在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.3 新增 M2 控制和监控通道。从旧版本升级必须同步替换 ELF 并烧录 HEX。即使 XCP 结构校验通过也不能证明 PI 参数相同。
+在 models 目录只需打开 CM31_M1_XCP.slx。保留同目录配套脚本。打开默认进入外部模式，模型不会自动连接或启动。V1.4 保留 26 个监控通道，调整了速度环限幅和对拖保护。从旧版本升级必须同步替换 ELF 并烧录 HEX。即使 XCP 结构校验通过也不能证明 PI 参数相同。
 
 - **离线**。点击橙色「Normal 离线仿真」，在离线闭环中点运行。默认 3 s，步长 50 μs。双击「给定 rpm」和「负载 Nm」修改阶跃。查看此页四个 Scope，首页的 XCP 监控在离线时没有板端数据。
 - **外部**。仿真停止后点击「切至外部模式」，返回首页。监控步长 1 ms，离线闭环会置灰以排除仿真对象，板端仍使用由其中的 FOC 子系统生成的控制器。外部实验改首页 Speed rpm。切回离线前先停止并断开连接。
@@ -132,14 +132,32 @@ plot_bench('models/build/tune.csv')
 
 ## 6. 持续运行与对拖
 
-以下调用都使轴系转动。先按上文做静止检查。实验要求 M1、M2 使用相同的 10000 CPR 编码器，联轴器和防护可靠、轴端无其他负载、抱闸释放、电源可及时切断。使用 24 V / 1 A 台架。每次调用前确认轴已完全停稳、模型已关闭，当前目录是工程根目录，并已执行 addpath('models')。不要并行运行其他控制脚本。出现异常先断电，检查 CSV，排除原因再继续。
+以下调用都使轴系转动。先按上文做静止检查。实验要求 M1、M2 使用相同的 10000 CPR 编码器，联轴器和防护可靠、轴端无其他负载、抱闸释放、电源可及时切断。电源条件见第 1 节。每次调用前确认轴已完全停稳、模型已关闭，当前目录是工程根目录，并已执行 addpath('models')。不要并行运行其他控制脚本。出现异常先断电，检查 CSV，排除原因再继续。
 
 1. `validate_link('cycle')` 使用 Mode=3。M1 运行 11 s，发 Mode=0 撤销驱动，约 1.5 s 后重启运行 5 s。M2 只采集。Mode=3 由心跳续期，取消了原 5.5 s 试验时限，留有电流、母线、温度、速度、编码器、时序和心跳检查。停机是关桥滑行。
 2. 核对 cycle.csv 的两路编码器位移幅值一致，速度回到零。单独调用 `validate_link('align')`，Mode=4 仅驱动 M2 定向扫角，M1 关闭，约 2.5 s 后自动停。必须 PASS 且 M2Ready 为 1。校准值只在 RAM 中，复位、重新上电、变更连线或编码器安装后需重新定向。
-3. 保持接线和编码器供电，确认两轴停稳。单独执行 `validate_link('dyno')`，Mode=5 先对 M1 定向。用两编码器扫角位移判断相对方向，闭环接管时启用 M2 零电流控制。M1 给定 300 rpm，随后经 Load A 在线写入 0 → 0.10 → 0 → 0.20 → 0 A，每段约 1 秒。脚本约 8.7 s 后撤销模式，固件最长 10 s。M2 仅在 M1 正转且跟踪正常时加载，指令斜率 20 A/s，最高 0.20 A。对拖只在 300 rpm 做过验证。供电限流无法代替母线过压保护。
+3. 保持接线和编码器供电，确认两轴停稳。单独执行 `validate_link('dyno')`，Mode=5 先对 M1 定向。用两编码器扫角位移判断相对方向，闭环接管时启用 M2 零电流控制。M1 给定 300 rpm，随后经 Load A 在线写入 0 → 0.10 → 0 → 0.20 → 0 A，每段约 1 秒。脚本约 8.7 s 后撤销模式，固件最长 10 s。M2 仅在 M1 正转且跟踪正常时加载，指令斜率 20 A/s，最高 0.20 A。本档实测记录见 V1.3。供电限流无法代替母线过压保护。
 4. 停机后运行 `addpath('tools'); plot_dyno`。仅分析 models/build/dyno.csv，输出同目录 dyno.png。每次测试前备份同名 CSV。曲线图时间零点取首次加载。
 
 26 路 M1_FRAME 的前 20 路沿用旧版，第 21～26 路分别为 M2Count、M2Rpm、BrakeRef_A、BrakeIq_A、M2Id_A、M2Ready。制动 Iq 按阻碍 M1 正向运动为正，M2Rpm 保留原编码器方向。Pwm=1 仅 M1、2 仅 M2、3 两路均使能。Mode=0 会清除故障，需按时间序列排查。离线 Normal 仍为集中惯量和外加负载模型，双机闭环结果以实测 CSV 为准。
+
+### 600 rpm 分级对拖（V1.4）
+
+先完成静止与虚拟测试、低速检查和上文的 M2 定向。下列两次调用分别启动实机，**请逐次执行**。保持现场监护。复位或重上电后需重新执行 `validate_link('align')`，确认 M2Ready 为 1。每次试验前均需停稳并关闭模型。
+
+1. 执行 `validate_link('power',0.5)`。M1 给定 600 rpm，M2 依次加载 0.20、0.50 A，中间卸到零。检查 PASS、轴系停稳、无故障，核对 models/build/power_500mA.csv。
+2. 前一轮正常且台架条件未变时，执行 `validate_link('power',1)`。本次两档为 0.75、1.00 A。核对 models/build/power_1000mA.csv。相同档次重测会覆盖同名文件。
+3. 停机后可离线绘图。以下命令只读采样记录，图形写入指定文件。
+
+```matlab
+addpath('tools')
+plot_dyno('models/build/power_500mA.csv','models/build/power_500mA.png')
+plot_dyno('models/build/power_1000mA.csv','models/build/power_1000mA.png')
+```
+
+Mode=5 支持 180～300 rpm 小负载档和固定 600 rpm 档。600 rpm 档通过 Load A 给定 M2 制动 Iq，最大 1 A，升降斜率 8 A/s。每个指令脉冲约 1 s，包含斜坡。脚本约 9.35 s 后撤销模式，固件上限 10 s，心跳超时 400 ms。加载期间保持速度给定不变。600 rpm 档请求正负载时，内部参考需达到 599 rpm，速度偏差不超过 50 rpm，母线不超过 25 V，否则触发故障 10。
+
+V1.4 的 M1 速度 PI 输出限幅为 ±1.75 A，积分范围 −0.65～1.60 A。600 rpm 对拖闭环采用 M1 2.05 A、M2 1.35 A 软件相电流保护，定向、单机和低速档仍为 1 A。参数见 [PreRUN.m](../models/PreRUN.m)。5 A 是台式电源设置，制动 Iq、相电流和电源输入电流应分开看待。
 
 ## 7. 二次开发与排错
 

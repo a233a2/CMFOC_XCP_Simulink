@@ -7,7 +7,9 @@ a=readtable(csv);
 assert(all(a.Errors==0 & a.Fault==0) && a.Pwm(end)==0);
 b=a(a.Mode==5 & a.State==8 & a.Pwm==3,:);
 assert(height(b)>800 && all(diff(b.Step)==2) && max(diff(b.Time_s))<.0021);
-ix=find(diff(b.BrakeRef_A>.005)~=0)+1;
+% 以给定开始上升、开始下降为边沿，卸载斜坡也包含在速度极值窗口内。
+moving=abs(diff(b.BrakeRef_A))>2e-4;
+ix=find(moving & ~[false;moving(1:end-1)])+1;
 assert(numel(ix)==4,'需要两次加载和卸载');
 t=b.Time_s-b.Time_s(ix(1)); edges=t(ix);
 goal=median(b.Command_rpm);
