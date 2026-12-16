@@ -53,6 +53,15 @@ static void load_disable(void)
     load.request=0;
 }
 
+/* Sweep a quarter electrical turn into the reference before measuring
+   the half-turn. Breaks the static anti-aligned equilibrium. 250 ms
+   bias, 600 ms approach, 250 ms settle. No change to watchdog time. */
+static float seat_angle(uint32_t tick)
+{
+    float x=fminf(1.0f,fmaxf(0.0f,((float)tick-5000.0f)/12000.0f));
+    return -0.5f*PI_F*(1.0f-x*x*(3.0f-2.0f*x));
+}
+
 static void load_sample(const bsp_adc_sample_t *s)
 {
     uint32_t count=TIMER_CNT(TIMER4);
@@ -92,6 +101,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     if(cal){
         id=CM31_ALIGNA*fminf(1,age/12000.0f)*fmaxf(0,fminf(1,(32-fabsf(load.speed))/22));
         if(age<22000){
+            theta=seat_angle(age);
             load.sweep=count;
             if(age==21999 && (load.id<0.24f || fabsf(load.speed)>10)){stop(ALIGN_BAD);return;}
         }else{
@@ -213,6 +223,7 @@ static void run_step(bool real, uint32_t count)
         /* 1.10 s ramp/hold on d. Move the d-axis by 180 electrical degrees
            to measure sign, then capture a second zero before closing speed. */
         if(age<22000) {
+            theta=seat_angle(age);
             idref=(float)CM31_ALIGNA*fminf(1,age/12000.0f);
             if(age==21999) {
                 if(mon.id<0.24f || fabsf(mon.iq)>0.16f || fabsf(mon.actual_rpm)>10){stop(ALIGN_BAD);return;}
