@@ -18,12 +18,12 @@ uint32_t g_bsp_isr_interval_tol = BSP_TIMEBASE_HZ / 240000U;
 
 /* Clock-scaled PWM trigger leads (independent of BSP_CORE_HZ & adjustable PWM frequency) */
 #define PWM_M1_TRIG_LEAD_TICKS   (BSP_CORE_HZ / 1000000U)           /* 1.00 us lead before peak */
-#define PWM_M2_TRIG_LEAD_LO      (25U * (BSP_CORE_HZ / 10000000U))  /* 2.50 us lead (<=25 kHz, 33.3 MHz ADC) */
-#define PWM_M2_TRIG_LEAD_HI      (22U * (BSP_CORE_HZ / 10000000U))  /* 2.20 us lead (>25 kHz, 40.0 MHz ADC) */
+#define PWM_M2_TRIG_LEAD_LO      (BSP_CORE_HZ / 400000U)  /* 2.50 us lead (<=25 kHz, 32 MHz ADC) */
+#define PWM_M2_TRIG_LEAD_HI      ((BSP_CORE_HZ / 100000U) * 22U / 100U)  /* 2.20 us lead (>25 kHz, 38.4 MHz ADC) */
 #define PWM_INTERLEAVE_LEAD      (BSP_CORE_HZ / 6000000U)           /* ~0.17 us before peak */
 #define PWM_NVM_VALLEY_THRESH    (g_bsp_pwm_top / 5U)               /* lower 20% of half-period */
 
-static uint32_t g_adc_clk_khz = 33333U;
+static uint32_t g_adc_clk_khz = BSP_CORE_HZ / 6000U;
 
 void bsp_pwm_encode_deadtime(uint16_t req_ns, uint8_t *dtg_out, uint16_t *actual_ns_out)
 {
@@ -217,11 +217,11 @@ static void init_adcs(void)
     adc_deinit();
 #if (BSP_CORE_HZ >= 180000000U)
     if (g_bsp_pwm_hz > 25000U) {
-        /* 26..30 kHz PWM: 200 MHz / 5 = 40.0 MHz ADC (fits +/-2.08 us quiet window at 30 kHz) */
+        /* 26..30 kHz PWM: 192 MHz / 5 = 38.4 MHz ADC (fits +/-2.08 us quiet window at 30 kHz) */
         adc_clock_config(ADC_ADCCK_HCLK_DIV5);
         g_adc_clk_khz = (BSP_CORE_HZ / 5U) / 1000U;
     } else {
-        /* 10..25 kHz PWM: 200 MHz / 6 = 33.33 MHz ADC (extra source-impedance margin) */
+        /* 10..25 kHz PWM: 192 MHz / 6 = 32 MHz ADC (extra source-impedance margin) */
         adc_clock_config(ADC_ADCCK_HCLK_DIV6);
         g_adc_clk_khz = (BSP_CORE_HZ / 6U) / 1000U;
     }
@@ -230,8 +230,8 @@ static void init_adcs(void)
     g_adc_clk_khz = (BSP_APB2_HZ / 2U) / 1000U;
 #endif
 
-    /* ADC1 (M1 primary): Rank0=M1_IA(CH10,28), Rank1=VBUS(56) -> 109 cyc (3.27 us @ 33.3 MHz).
-     * Starts at -1.00 us -> finishes at +2.27 us, strictly inside the +/-3.125 us
+    /* ADC1 (M1 primary): Rank0=M1_IA(CH10,28), Rank1=VBUS(56) -> 109 cyc (3.41 us @ 32 MHz).
+     * Starts at -1.00 us -> finishes at +2.41 us, strictly inside the +/-3.125 us
      * zero-switching quiet window even at max 75% duty spread! */
     adc_special_function_config(ADC1, ADC_SCAN_MODE, ENABLE);
     adc_data_alignment_config(ADC1, ADC_DATAALIGN_RIGHT);
@@ -241,7 +241,7 @@ static void init_adcs(void)
     adc_enable(ADC1);
 
     /* ADC2 (M1 secondary + NTC temps): Rank0=M1_IB(28), Rank1=T1(15), Rank2=T2(15)
-     * -> 95.5 cyc = 3.18 us, strictly finishing BEFORE ADC1 (3.63 us) fires EOIC! */
+     * -> 95.5 cyc = 2.98 us, strictly finishing BEFORE ADC1 (3.41 us) fires EOIC! */
     adc_special_function_config(ADC2, ADC_SCAN_MODE, ENABLE);
     adc_data_alignment_config(ADC2, ADC_DATAALIGN_RIGHT);
     adc_channel_length_config(ADC2, ADC_INSERTED_CHANNEL, 3U);
@@ -251,7 +251,7 @@ static void init_adcs(void)
     adc_enable(ADC2);
 
     /* ADC0 (M2 via TIMER7 CH3 SWICST): Rank0=M2_IA(28), Rank1=M2_IB(28), Rank2=VBUS(56)
-     * -> 149.5 cyc = 4.98 us from -2.10 us -> finishes at +2.88 us (< +3.125 us). */
+     * -> 149.5 cyc = 4.67 us at 32 MHz; nominal -2.5 us trigger plus IRQ latency. */
     adc_special_function_config(ADC0, ADC_SCAN_MODE, ENABLE);
     adc_data_alignment_config(ADC0, ADC_DATAALIGN_RIGHT);
     adc_channel_length_config(ADC0, ADC_INSERTED_CHANNEL, 3U);

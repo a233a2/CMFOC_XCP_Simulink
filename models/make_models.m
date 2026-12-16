@@ -86,7 +86,7 @@ for k=1:5
     op(m,'Outport',dst{k},src(k),'Position',[330 y+10 360 y+26]);
     note(m,415,y+5,desc{k},10);
 end
-note(m,30,480,'Board → XCP   |   500 Hz 分组上传。真实采样与虚拟电机分列，通道均为 single。',12);
+note(m,30,480,'Board → XCP   |   1 kHz 分组上传。真实采样与虚拟电机分列，通道均为 single。',12);
 op(m,'Inport','Board',{},'PortDimensions','26','SampleTime','0.001','OutDataTypeStr','single','Position',[50 600 80 620]);
 add_block('simulink/Signal Attributes/Signal Conversion',[m '/Snapshot'],'ConversionOutput','Signal copy','Position',[177 590 235 630]);
 wire(m,'Board','Snapshot');

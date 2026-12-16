@@ -15,19 +15,19 @@
  * ========================================================================== */
 
 /* ---- System & Control Timing -------------------------------------------- */
-#if defined(CMFOC3_CLOCK_200M)
-#define BSP_CORE_HZ             200000000U
+#if defined(CMFOC3_CLOCK_192M)
+#define BSP_CORE_HZ             192000000U
 #elif defined(CMFOC3_CLOCK_120M)
 #define BSP_CORE_HZ             120000000U
 #else
 #define BSP_CORE_HZ             16000000U
 #endif
-#define BSP_APB2_HZ             (BSP_CORE_HZ / 2U)     /* 100 MHz @ 200M */
-#define BSP_APB1_HZ             (BSP_CORE_HZ / 4U)     /* 50 MHz @ 200M */
+#define BSP_APB2_HZ             (BSP_CORE_HZ / 2U)     /* 96 MHz @ 192M */
+#define BSP_APB1_HZ             (BSP_CORE_HZ / 4U)     /* 48 MHz @ 192M */
 #if defined(CMFOC_HW_REV_31)
 /* CMFOC 3.1 allocates TIMER1 to M1 ABZ (PA15/PB3) and TIMER4 to M2 ABZ (PA0/PA1),
  * so the 32-bit free-running timebase uses lock-free SysTick @ BSP_CORE_HZ (zero SWD/DWT dependency). */
-#define BSP_TIMEBASE_HZ         BSP_CORE_HZ            /* 200 MHz SysTick */
+#define BSP_TIMEBASE_HZ         BSP_CORE_HZ            /* 192 MHz SysTick */
 #else
 #define BSP_TIMEBASE_HZ         (BSP_APB1_HZ * 2U)     /* 100 MHz TIMER1 (CMFOC 3.0) */
 #endif
@@ -92,7 +92,7 @@ extern uint32_t g_bsp_isr_interval_tol;
 #define BSP_HARD_CAL_A          0.80f
 
 /* ---- Communication Defaults --------------------------------------------- */
-/* 1.5 Mbps: APB1=50 MHz on 8 MHz HXTAL -> +1.01% exact crystal-locked baud error */
+/* Non-XCP default, APB1=48 MHz. XCP uses CM31_BAUD from PreRUN. */
 #define BSP_UART_DEFAULT_BAUD   1500000U
 #define BSP_CAN_DEFAULT_KBPS    1000U
 

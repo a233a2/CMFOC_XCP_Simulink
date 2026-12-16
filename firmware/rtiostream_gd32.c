@@ -14,7 +14,7 @@
 #define UART_BAUD 115200U
 #endif
 #define RX_SIZE 2048U
-#define TX_SIZE 2048U
+#define TX_SIZE 4096U
 #define UART_ERRORS (USART_STAT0_PERR | USART_STAT0_FERR | USART_STAT0_NERR | USART_STAT0_ORERR)
 
 /* Kinco RX is written by DMA. Other targets use the USART interrupt for RX. */
@@ -34,6 +34,9 @@ volatile uint32_t cmfoc3_uart_tx_drain_timeouts;
 #define SXI_HEADER_BYTES 4U
 #define SXI_CHECKSUM_BYTES 2U
 static size_t rx_frame_left, rx_observed_head, tx_frame_left;
+static size_t tx_writer;
+static bool tx_staging;
+volatile uint32_t tx_packets, tx_staged, tx_bytes;
 static uint32_t rx_progress_cycles;
 volatile uint32_t cmfoc3_uart_rx_frame_errors;
 
@@ -186,6 +189,8 @@ int rtIOStreamOpen(int argc, void *argv[])
     rx_head = rx_tail = tx_head = tx_tail = 0U;
 #ifdef CMFOC3_SENSORLESS_MODEL
     rx_frame_left = rx_observed_head = tx_frame_left = 0U;
+    tx_writer=0U; tx_staging=false;
+    tx_packets=tx_staged=tx_bytes=0U;
     rx_progress_cycles = bsp_dwt_cycles();
 #endif
     rcu_periph_clock_enable(RCU_USART2);
@@ -197,12 +202,17 @@ int rtIOStreamOpen(int argc, void *argv[])
 #else
     gpio_output_options_set(GPIOC, GPIO_OTYPE_PP, GPIO_OSPEED_2MHZ, GPIO_PIN_10);
 #endif
-    USART_BAUD(USART2) = (uart_clock + UART_BAUD / 2U) / UART_BAUD;
+    /* APB1 48 MHz. In 8x mode bit 3 of the fractional field must stay zero. */
+    const uint32_t divisor=(uart_clock+UART_BAUD/2U)/UART_BAUD;
+    if(divisor<8U || divisor*UART_BAUD!=uart_clock){return RTIOSTREAM_ERROR;}
+    const uint32_t ovs=divisor<16U?USART_CTL0_OVSMOD:0U;
+    USART_CTL0(USART2)=ovs;
+    USART_BAUD(USART2)=ovs?((divisor/8U)*16U+(divisor%8U)):divisor;
 #ifdef CMFOC3_KINCO
     uart_dma_start();
-    USART_CTL0(USART2) = USART_CTL0_UEN | USART_CTL0_TEN | USART_CTL0_REN;
+    USART_CTL0(USART2) = ovs | USART_CTL0_UEN | USART_CTL0_TEN | USART_CTL0_REN;
 #else
-    USART_CTL0(USART2) = USART_CTL0_UEN | USART_CTL0_TEN | USART_CTL0_REN | USART_CTL0_RBNEIE;
+    USART_CTL0(USART2) = ovs | USART_CTL0_UEN | USART_CTL0_TEN | USART_CTL0_REN | USART_CTL0_RBNEIE;
 #endif
     gpio_mode_set(GPIOC, GPIO_MODE_AF, GPIO_PUPD_PULLUP, pins);
     NVIC_SetPriority(USART2_IRQn, 3U);
@@ -295,7 +305,11 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
         return RTIOSTREAM_ERROR;
     }
 #endif
-    const size_t free_bytes = (tx_tail - tx_head - 1U) & (TX_SIZE - 1U);
+    size_t head = tx_head;
+#ifdef CMFOC3_SENSORLESS_MODEL
+    head = tx_writer;
+#endif
+    const size_t free_bytes = (tx_tail - head - 1U) & (TX_SIZE - 1U);
 #ifdef CMFOC3_SENSORLESS_MODEL
     if (tx_frame_left == 0U && size == SXI_HEADER_BYTES) {
         const size_t payload = (size_t)data[0] | ((size_t)data[1] << 8);
@@ -304,6 +318,7 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
             return RTIOSTREAM_NO_ERROR;
         }
         tx_frame_left = total;
+        tx_staging = total < TX_SIZE;
     }
 #endif
     /* Backpressure before starting a packet keeps the XCP send path nonblocking. */
@@ -311,11 +326,23 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
         return RTIOSTREAM_NO_ERROR;
     }
     const size_t count = size < free_bytes ? size : free_bytes;
-    size_t head = tx_head;
     for (size_t i = 0U; i < count; ++i) {
         tx[head] = data[i];
         head = (head + 1U) & (TX_SIZE - 1U);
     }
+#ifdef CMFOC3_SENSORLESS_MODEL
+    /* Publish a complete SxI frame to DMA, including its checksum. Oversized
+       transfers still stream progressively to avoid waiting on our own tail. */
+    tx_writer=head;
+    tx_bytes+=count;
+    if (tx_frame_left != 0U) {
+        if(count>tx_frame_left){return RTIOSTREAM_ERROR;}
+        tx_frame_left-=count;
+        if(tx_staging && tx_frame_left){*sent=count;return RTIOSTREAM_NO_ERROR;}
+        if(!tx_frame_left && tx_staging){++tx_staged;}
+    }
+    if(count){++tx_packets;}
+#endif
     if (count != 0U) {
 #ifdef CMFOC3_KINCO
         __DMB();
@@ -330,11 +357,6 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
 #endif
     }
     *sent = count;
-#ifdef CMFOC3_SENSORLESS_MODEL
-    if (tx_frame_left != 0U) {
-        tx_frame_left -= count;
-    }
-#endif
     return RTIOSTREAM_NO_ERROR;
 }
 

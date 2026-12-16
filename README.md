@@ -1,8 +1,14 @@
-# CMFOC3.1 · ABZ 有感 1.5
+# CMFOC3.1 · ABZ 有感 1.6
+
+CH343 串口 6 Mbaud，26 路监控按 1 kHz 上传。保留一个 SLX。主频已调整为 192 MHz，使用本标签配套文件。本版验证了无输出通信和板载虚拟电机，尚未复测实机带载。
+
+[本版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.6) · [通信测试与限制](docs/LINK.md) · [部署教程](docs/DEPLOY.md)
+
+## ABZ 有感 1.5 历史带载结果
 
 ABZ 有感 1.5 仍使用同一份 SLX，新增 1200 rpm 分级制动试验和分层中文注释。2 A 档 ABZ 实测 1200.01 rpm，加载最低 1184.48 rpm，卸载最高 1214.59 rpm。 仅验证短时正向加载。
 
-[本版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.5) · [1200 rpm 操作和实测](docs/FAST.md) · [配套部署教程](docs/DEPLOY.md)
+[历史版下载](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.5) · [1200 rpm 操作和实测](docs/FAST.md) · [配套部署教程](docs/DEPLOY.md)
 
 ![高速对拖](docs/fast.png)
 
