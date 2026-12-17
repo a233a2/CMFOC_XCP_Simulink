@@ -21,6 +21,9 @@ set_param(ctrl,'SystemTargetFile','ert.tlc','TargetLang','C', ...
     'ZeroInternalMemoryAtStartup','on','ZeroExternalMemoryAtStartup','on', ...
     'FixedStep','0.00005','DefaultParameterBehavior','Inlined','SignalLogging','off');
 Simulink.SubSystem.copyContentsToBlockDiagram([top '/离线闭环/双环 FOC'],ctrl);
+if ~strcmp(ctrl,loadCtrl)
+    CMFOC_Gains(ctrl,cfg);
+end
 if strcmp(ctrl,loadCtrl)
     % M2 与 M1 共用双轴电流环。第六路改为带符号的 Iq 指令，不使用速度调节器。
     p=[ctrl '/速度控制环路'];

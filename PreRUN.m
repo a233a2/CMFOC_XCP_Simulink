@@ -7,7 +7,7 @@ end
 profile=upper(char(profile));
 assert(ismember(string(profile),["ABZ","SMO"]),'配置应为 ABZ 或 SMO。');
 smo=strcmp(profile,'SMO');
-% CMFOC3.1 | M1 调速 / M2 加载，Kinco 200W 对拖台。修改硬件或 PI 参数后重新生成并烧录。
+% CMFOC3.1 | M1 调速 / M2 加载，Kinco 200W 对拖台。速度 Kp、Ki 停机应用，其余控制参数修改后重建并烧录。
 cfg.Port = CMFOC_Port();          % 两个例程共用。运行 CMFOC_Port('COM7') 后重开模型。
 cfg.Baud = 6000000;                % CH343 波特率，APB1 为 48 MHz，主机与固件必须一致
 assert(ismember(cfg.Baud,[2000000 3000000 4000000 6000000]));

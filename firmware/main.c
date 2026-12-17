@@ -45,7 +45,7 @@ static void service(void)
     v[17]=steps;v[18]=OUT.EchoCmd;
     daq_time=rtmGetT(XCP_MODEL);
     CM31_M1_XCP_step();
-    axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd,OUT.LoadCmd);
+    axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd,OUT.LoadCmd,OUT.ProfileCmd);
     /* Every XCP step produces one DAQ sample. Count unserved events. */
     if(pending){rejected++;}
     ++steps;
@@ -75,6 +75,7 @@ int main(void)
     for(;;){
         axis_off();
         PARAM.LoadA_Value=0;PARAM.Mode_Value=0;PARAM.Lease_Value=0;PARAM.Speedrpm_Value=30;PARAM.Testword_Value=0;
+        for(int i=0;i<3;i++){PARAM.Profile_Value[i]=0;}
         CM31_M1_XCP_initialize();
         if(extmodeInit(XCP_MODEL->extModeInfo,&rtmGetTFinal(XCP_MODEL))!=EXTMODE_SUCCESS){fatal();}
         phase=2;

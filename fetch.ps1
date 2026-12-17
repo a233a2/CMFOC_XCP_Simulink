@@ -1,4 +1,4 @@
-# Fetch only the exact firmware pairs pinned to the two original releases.
+# Fetch only the exact firmware pairs pinned to the dual release.
 [CmdletBinding()]
 param([ValidateSet('ABZ','SMO','Both')][string]$Example='Both')
 $ErrorActionPreference='Stop'
@@ -7,8 +7,8 @@ foreach($name in 'ABZ','SMO'){
     if($Example -ne 'Both' -and $name -ne $Example){continue}
     $dir=Join-Path $PSScriptRoot "Examples/$name"
     $kit=Get-Content "$dir/release.json" -Raw | ConvertFrom-Json
-    $fw=Join-Path $dir 'build/firmware'
-    if(Test-Path "$fw/local.json"){throw "Local build present in $fw. Use a new folder."}
+    $fw=Join-Path $PSScriptRoot 'build/firmware'
+    if(Test-Path "$fw/$name.json"){throw "Local build present in $fw. Use a new folder."}
     New-Item -ItemType Directory -Force $fw | Out-Null
     foreach($ext in 'elf','hex'){
         $file="CM31_M1_XCP.$ext"

@@ -1,0 +1,20 @@
+function request=CMFOC_Apply
+% 当前 SLX 确定算法。仅写算法和速度增益，不发启停或心跳。
+m='CM31_M1_XCP';
+folder=fileparts(get_param(m,'FileName'));
+[~,name]=fileparts(folder);
+assert(strcmpi(folder,fullfile(fileparts(mfilename('fullpath')),'Examples',name)));
+assert(strcmp(get_param(m,'ExtModeConnected'),'on') && strcmp(get_param(m,'SimulationStatus'),'running'), ...
+    '请先在外部模式连接并运行。');
+for key={'Mode','Lease','Load A'}
+    assert(str2double(get_param([m '/' key{1}],'Value'))==0,'请先停机并清零模式、心跳和负载。');
+end
+CMFOC_Check(folder,true);
+cfg=PreRUN(name);
+request=single([1+strcmp(name,'SMO') cfg.Speed.Kp cfg.Speed.Ki]);
+block=[m '/Profile'];
+set_param(block,'Value','[0 0 0]');
+pause(.1);
+set_param(block,'Value',mat2str(double(request),17));
+fprintf('已请求 %s，核对 M1_FRAME 27:29 = %s 后再启动。\n',name,mat2str(request));
+end

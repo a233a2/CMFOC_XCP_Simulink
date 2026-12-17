@@ -12,12 +12,13 @@ Simulink.fileGenControl('set','CacheFolder',fullfile(root,'build','cache'), ...
  'CodeGenFolderStructure',Simulink.filegen.CodeGenFolderStructure.ModelSpecific, ...
  'CodeGenFolder',fullfile(root,'build','generated'),'createDir',true);
 if strcmp(m,'CM31_M1_XCP')
-    elf=strrep(fullfile(root,'build','firmware',[m '.elf']),'\','/');
+    elf=strrep(fullfile(fileparts(fileparts(root)),'build','firmware',[m '.elf']),'\','/');
     args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(elf,'''',''''''));
     set_param(m,'SimulationMode','external','ExtModeMexArgs',args,'ExtModeArmWhenConnect','on', ...
      'ExtModeLogAll','on','ExtModeTrigMode','normal','ExtModeSendContiguousSamples','off','ReturnWorkspaceOutputs','off');
     set_param([m '/离线闭环'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf');
+    set_param([m '/Profile'],'Value','[0 0 0]');
     set_param([m '/Mode'],'Value','0');
     set_param([m '/Load A'],'Value','0');
     set_param([m '/Lease'],'Value','0');

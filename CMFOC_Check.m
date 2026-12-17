@@ -1,7 +1,9 @@
 function CMFOC_Check(folder,generated)
 % 发布固件校验。代码重建后使用单独的本地凭据。
 m='CM31_M1_XCP';
-local=fullfile(folder,'build','firmware','local.json');
+[~,profile]=fileparts(folder);
+fw=fullfile(fileparts(mfilename('fullpath')),'build','firmware');
+local=fullfile(fw,[profile '.json']);
 if isfile(local)
     kit=jsondecode(fileread(local));
     cfgFile=fullfile(folder,'build','config.json');
@@ -11,14 +13,17 @@ else
     cfgFile=fullfile(folder,'defaults.json');
 end
 for key=["elf","hex","slx"]
-    f=fullfile(folder,'build','firmware',[m '.' char(key)]);
+    f=fullfile(fw,[m '.' char(key)]);
     if key=="slx",f=fullfile(folder,[m '.slx']);end
     assert(isfile(f),'缺少 %s。请使用完整硬件包或运行 fetch.ps1。',f);
     assert(strcmp(CMFOC_Hash(f),kit.(key)),'文件与发布版本不匹配 %s。',f);
 end
-[~,profile]=fileparts(folder);
 cfg=PreRUN(profile);
 prev=jsondecode(fileread(cfgFile));
+assert(isscalar(cfg.Speed.Kp)&&cfg.Speed.Kp>0&&cfg.Speed.Kp<=0.02 && ...
+    isscalar(cfg.Speed.Ki)&&cfg.Speed.Ki>0&&cfg.Speed.Ki<=0.5,'速度增益超出允许范围。');
+cfg.Speed=rmfield(cfg.Speed,{'Kp','Ki'});
+prev.Speed=rmfield(prev.Speed,{'Kp','Ki'});
 assert(isequaln(rmfield(cfg,'Port'),rmfield(prev,'Port')), ...
     '参数已变化，不能沿用预编译固件，请完整构建。');
 if generated

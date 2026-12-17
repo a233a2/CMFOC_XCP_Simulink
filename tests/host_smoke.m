@@ -7,10 +7,11 @@ for name=["ABZ","SMO","ABZ"]
     p=fullfile(pwd,'Examples',char(name));
     assert(strcmpi(get_param(m,'FileName'),fullfile(p,[m '.slx'])));
     assert(strcmp(get_param(m,'HardwareBoard'),'CMFOC31'));
-    assert(contains(get_param(m,'ExtModeMexArgs'),strrep(p,'\','/')));
+    assert(contains(get_param(m,'ExtModeMexArgs'),strrep(fullfile(pwd,'build','firmware'),'\','/')));
     assert(contains(get_param(m,'ExtModeMexArgs'),CMFOC_Port));
     assert(strcmp(get_param(m,'ExtModeConnected'),'off'));
     assert(strcmp(get_param(m,'SimulationStatus'),'stopped'));
+    assert(strcmp(get_param([m '/Profile'],'Value'),'[0 0 0]'));
     cfg=PreRUN;
     assert(isfield(cfg,'IfDamp')==(name=="SMO"));
     for block=["Mode","Load A","Lease"]

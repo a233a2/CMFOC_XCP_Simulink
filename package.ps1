@@ -1,5 +1,5 @@
 # Package a clean commit plus the original, pinned board binaries only.
-param([string]$Version='2.0.0-beta.1')
+param([string]$Version='2.0.0-beta.2')
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^[0-9][0-9a-zA-Z.-]+$'){throw 'Bad version'}
 Push-Location $PSScriptRoot
@@ -12,9 +12,9 @@ try {
         $dir="Examples/$p"
         $kit=git show "HEAD:$dir/release.json" | Out-String | ConvertFrom-Json
         foreach($ext in 'elf','hex'){
-            $rel="$dir/build/firmware/CM31_M1_XCP.$ext"
+            $rel="build/firmware/CM31_M1_XCP.$ext"
             if((Get-FileHash -LiteralPath $rel).Hash -ne $kit.$ext){throw "Release-only binary required: $rel"}
-            $files+=$rel
+            if($rel -notin $files){$files+=$rel}
         }
     }
     git archive --format=zip -o $file HEAD

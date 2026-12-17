@@ -10,16 +10,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef CM31_USE_SMO
-#error Select ABZ or SMO in build.ps1
-#endif
+#include "CM31_M1_SMO.h"
+#include "CM31_M2_SMO.h"
+#include "profile.h"
+static const profile_t disabled_profile={0};
+static volatile profile_t selected;
+#define use_smo (selected.id==2)
+#define DRIVE(axis,field) (use_smo ? CM31_##axis##_SMO_##field : CM31_##axis##_FOC_##field)
 #define PI_F 3.141592654f
 #define DT 0.00005f
 #define CPR CM31_CPR
 #define PP CM31_POLEPAIRS
 #define EL_RAD (2.0f*PI_F*PP/CPR)
-#define U CM31_M1_FOC_U.Signals
-#define Y CM31_M1_FOC_Y
+#define U DRIVE(M1,U.Signals)
+
 enum { OFF, VIRTUAL, PHYSICAL, CONTINUOUS, CALIBRATE, DYNO };
 enum { IDLE=1, ALIGN=3, SWEEP=4, CLOSED=8, DONE=9, TRIP=10 };
 enum { ADC_BAD=1, BUS_BAD, PHASE_OC, DRIVER, TIMING, ALIGN_BAD, ENCODER, SPEED, LEASE, BAD_VALUE, THERMAL };
@@ -125,22 +129,22 @@ static void load_sample(const bsp_adc_sample_t *s)
         int32_t d2=load.shaft*(int32_t)(count-load.anchor);
         if(abs(d1-d2)>90 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
         theta=PI_F+EL_RAD*(load.orient*((int32_t)(count-load.zero)%CPR));
-#if CM31_USE_SMO
+    if(use_smo){
         if(high && cmd.load>0 && (fabsf(mon.sim_ia-mon.rpm)>35 || ref<cmd.rpm-1 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
-#else
+    }else{
         if(high && cmd.load>0 && (ref<cmd.rpm-1 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
-#endif
+    }
         float target=(mon.rpm>150 && ref>=180 && fabsf(mon.rpm-ref)<50)?cmd.load:0;
         float step=fast?DT*CM31_FASTSLEW:high?DT*CM31_BRAKESLEW:.001f;
         load.request+=fmaxf(-step,fminf(step,target-load.request));
         iq=-load.shaft*load.orient*load.request;
     }
-    float *u=CM31_M2_FOC_U.Signals;
+    float *u=DRIVE(M2,U.Signals);
     u[0]=load.ia;u[1]=load.ib;u[2]=mon.bus;u[3]=theta;u[4]=0;u[5]=iq;u[6]=id;u[7]=0;u[8]=1;
-    CM31_M2_FOC_step();
-    load.id=CM31_M2_FOC_Y.CurrentDQ[0];
-    load.iq=CM31_M2_FOC_Y.CurrentDQ[1]*(cal?1:-load.shaft*load.orient);
-    float *d=CM31_M2_FOC_Y.DutyABC;
+    DRIVE(M2,step());
+    load.id=DRIVE(M2,Y.CurrentDQ)[0];
+    load.iq=DRIVE(M2,Y.CurrentDQ)[1]*(cal?1:-load.shaft*load.orient);
+    float *d=DRIVE(M2,Y.DutyABC);
     for(unsigned i=0;i<3;i++){if(!(d[i]>=.124f && d[i]<=.876f)){stop(BAD_VALUE);return;}}
     if(!bsp_bridge_check_write_window(1,NULL,NULL)){stop(TIMING);return;}
     bsp_bridge_set_duties(1,d[0],d[1],d[2]);
@@ -153,12 +157,35 @@ void axis_off(void)
     cmd.mode=0; cmd.lease=0; cmd.rpm=0; cmd.renew=0;
     bsp_bridge_disable_all();
     armed=false; session_ready=false;
+    selected=disabled_profile;load.valid=false;load.active=false;cmd.load=0;
     __enable_irq();
 }
-void axis_command(float mode,float rpm,float lease,float amps)
+void axis_command(float mode,float rpm,float lease,float amps,const float profile[3])
 {
     __disable_irq();
     uint32_t now=bsp_millis();
+    profile_t next={profile[0],profile[1],profile[2]};
+    bool idle=!armed && cmd.mode==0 && mode==0 && lease==0 && amps==0;
+    profile_result action=profile_check(selected,next,idle);
+    if(action==REJECT || (action==APPLY && !(fabsf(mon.actual_rpm)<3 && fabsf(load.speed)<3))){
+        stop(BAD_VALUE);
+        selected=disabled_profile;
+        load.valid=false;
+        cmd.mode=mode;
+        __enable_irq();
+        return;
+    }
+    if(action==APPLY){
+        load.valid=false;
+        selected=next;
+        if(use_smo){
+            CM31_M1_SMO_Kp=next.kp;
+            CM31_M1_SMO_Ki=next.ki*0.001f;
+        }else if(next.id==1){
+            CM31_M1_FOC_Kp=next.kp;
+            CM31_M1_FOC_Ki=next.ki*0.001f;
+        }
+    }
     if (lease!=cmd.lease) {cmd.renew=now;}
     cmd.lease=lease; cmd.rpm=rpm; cmd.update=now;
     cmd.load=amps;
@@ -178,14 +205,14 @@ static void stop(uint32_t reason)
 }
 static void reset_foc(void)
 {
-    CM31_M1_FOC_initialize();
+    DRIVE(M1,initialize());
     sim_d=sim_q=sim_rad=sim_theta=ref=0;
     mon.peak=mon.id=mon.iq=mon.iqref=mon.sim_ia=0;
     age=stalled=bad_bus=0;
 }
 static void virtual_motor(float s,float c)
 {
-    float a=Y.DutyABC[0], b=Y.DutyABC[1], d=Y.DutyABC[2];
+    float a=DRIVE(M1,Y.DutyABC)[0], b=DRIVE(M1,Y.DutyABC)[1], d=DRIVE(M1,Y.DutyABC)[2];
     float alpha=8.0f*(2*a-b-d), beta=13.85640646f*(b-d);
     float vd=alpha*c+beta*s, vq=beta*c-alpha*s;
     float w=sim_rad*PP;
@@ -206,9 +233,7 @@ static void run_step(bool real, uint32_t count)
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
         if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM && (cmd.rpm<=600 || mon.mode==DYNO))) {stop(BAD_VALUE);return;}
-#if CM31_USE_SMO
-        if(mon.mode!=CALIBRATE && cmd.rpm<250){stop(BAD_VALUE);return;}
-#endif
+        if(use_smo && mon.mode!=CALIBRATE && cmd.rpm<250){stop(BAD_VALUE);return;}
         if (mon.mode==DYNO && (!((cmd.rpm>=180 && cmd.rpm<=300) || cmd.rpm==600 || cmd.rpm==1200) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
         if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
@@ -254,11 +279,7 @@ static void run_step(bool real, uint32_t count)
             }
         } else {
             mon.state=CLOSED;
-#if CM31_USE_SMO
-            theta=PI_F; /* end of forced sweep, independent of encoder */
-#else
-            theta=PI_F+EL_RAD*(float)(mon.direction*((int32_t)(count-align_count)%CPR));
-#endif
+            theta=use_smo ? PI_F : PI_F+EL_RAD*(float)(mon.direction*((int32_t)(count-align_count)%CPR));
             idref=(float)CM31_ALIGNA*fmaxf(0,1-(age-50000)/4000.0f);
             if (ref>12 && (mon.rpm<2 || fabsf(mon.rpm-ref)>30)) {
                 if(++stalled>5000){stop(ENCODER);return;}
@@ -276,33 +297,27 @@ static void run_step(bool real, uint32_t count)
         theta=sim_theta; c=cosf(theta); s=sinf(theta);
         U[0]=c*sim_d-s*sim_q;
         U[1]=-0.5f*U[0]+0.8660254f*(s*sim_d+c*sim_q);
-#if CM31_USE_SMO
         U[2]=24; mon.rpm=sim_rad*(60/(2*PI_F));
-#else
-        U[2]=24; mon.sim_ia=U[0]; mon.rpm=sim_rad*(60/(2*PI_F));
-#endif
+        if(!use_smo){mon.sim_ia=U[0];}
     }
     bool closed=mon.state==CLOSED;
     /* Slow initial torque transfer, then 340 rpm/s, including deceleration. */
     float change=real?(age<56000U?0.005f:0.017f):0.01f;
     if(closed){ref+=fmaxf(-change,fminf(change,cmd.rpm-ref));}
-#if CM31_USE_SMO
-    U[3]=real?theta:0; U[4]=0; U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
-#else
-    U[3]=theta; U[4]=mon.rpm; U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
-#endif
-    CM31_M1_FOC_step();
-#if CM31_USE_SMO
-    mon.sim_ia=Y.Estimate;
-    if(real && closed && ref>=CM31_SMOTAKEOVER && !(fabsf(Y.Estimate-mon.rpm)<65.0f)){stop(12);return;}
-#endif
-    mon.id=Y.CurrentDQ[0]; mon.iq=Y.CurrentDQ[1]; mon.iqref=Y.IqRefA;
+    U[3]=(use_smo && !real)?0:theta; U[4]=use_smo?0:mon.rpm;
+    U[5]=ref; U[6]=idref; U[7]=closed; U[8]=1;
+    DRIVE(M1,step());
+    if(use_smo){
+        mon.sim_ia=CM31_M1_SMO_Y.Estimate;
+        if(real && closed && ref>=CM31_SMOTAKEOVER && !(fabsf(CM31_M1_SMO_Y.Estimate-mon.rpm)<65.0f)){stop(12);return;}
+    }
+    mon.id=DRIVE(M1,Y.CurrentDQ)[0]; mon.iq=DRIVE(M1,Y.CurrentDQ)[1]; mon.iqref=DRIVE(M1,Y.IqRefA);
     for(unsigned i=0;i<3;i++) {
-        if(!(Y.DutyABC[i]>=0.124f && Y.DutyABC[i]<=0.876f)){stop(BAD_VALUE);return;}
+        if(!(DRIVE(M1,Y.DutyABC)[i]>=0.124f && DRIVE(M1,Y.DutyABC)[i]<=0.876f)){stop(BAD_VALUE);return;}
     }
     if(real){
         if(!bsp_bridge_check_write_window(0,NULL,NULL)){stop(TIMING);return;}
-        bsp_bridge_set_duties(0,Y.DutyABC[0],Y.DutyABC[1],Y.DutyABC[2]);
+        bsp_bridge_set_duties(0,DRIVE(M1,Y.DutyABC)[0],DRIVE(M1,Y.DutyABC)[1],DRIVE(M1,Y.DutyABC)[2]);
         if(!age){bsp_bridge_enable(0);}
     } else {virtual_motor(s,c);}
     if(age<1000000U || mon.mode!=CONTINUOUS){age++;}
@@ -342,7 +357,7 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
         mon.state=IDLE;mon.mode=0;mon.fault=0;mon.rpm=mon.actual_rpm;
         mon.id=mon.iq=mon.iqref=mon.sim_ia=0;
         last_lease=cmd.lease;
-        session_ready=(cmd.lease==0);
+        session_ready=(selected.id!=0 && cmd.lease==0 && cmd.load==0);
         return;
     }
     if(!armed){
@@ -355,7 +370,7 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
             if(load.ticks<256 || fabsf(load.speed)>3 || fabsf(load.ia)>.1f || fabsf(load.ib)>.1f ||
                 cmd.load!=0 || (cmd.mode==DYNO && !load.valid)){stop(ALIGN_BAD);return;}
             if(cmd.mode==CALIBRATE){load.valid=false;}
-            CM31_M2_FOC_initialize();
+            DRIVE(M2,initialize());
         }
         dyno_speed=cmd.rpm; reset_foc(); start_count=count;last_z=mon.z;
         mon.mode=(uint32_t)cmd.mode;mon.direction=1;
@@ -381,6 +396,7 @@ void axis_snapshot(float *v)
         (((RCU_APB2EN & RCU_APB2EN_TIMER7EN)!=0 && bsp_bridge_is_poen_active(1))?2:0);
     v[15]=mon.peak*(1.0e6f/BSP_CORE_HZ);v[19]=mon.sim_ia;
     v[20]=load.count; v[21]=load.speed; v[22]=load.request; v[23]=load.iq; v[24]=load.id; v[25]=load.valid;
+    v[26]=selected.id; v[27]=selected.kp; v[28]=selected.ki;
     __enable_irq();
 }
 void axis_init(void)

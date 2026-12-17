@@ -1,8 +1,8 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.1
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.2
 
-**一份安装包，一个 PreRUN，两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
+**一份固件，一个 PreRUN，两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.1/CMFOC_Hardware_2.0.0-beta.1.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.2/CMFOC_Hardware_2.0.0-beta.2.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
 ## 1　安装一次
 
@@ -35,13 +35,18 @@ CMFOC_Install('COM10')
 
 ## 3　连接真实主板
 
-**这版统一了安装和构建，板上仍有两种应用。** 已烧录匹配应用时，直接进入 [静止通信检查](docs/DEPLOY.md)。从有感切换至无感或反向切换时，需通过 DAPLink 写入对应固件一次。仅打开模型不会自动覆盖 Flash。端口设置和本机校验不能判断板上运行的是哪一版。
+首次升级到 Beta 2 需要写入新版固件。**ABZ 和 SMO 共用同一组 HEX / ELF**，日常切换只需停车、断开、关闭原模型，再打开另一套。不要保存临时的外部模式命令值，保存 SLX 会改变文件摘要。
 
-| 例程 | 随包应用 | M1 反馈 | M2 |
-|---|---|---|---|
-| ABZ | [1.7](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_Simulink_V1.7) | ABZ | ABZ |
-| SMO | [1.3](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/tag/CMFOC_XCP_SMO_V1.3) | 强拖与观测器，保留 ABZ 校验与保护 | ABZ |
+1. 按[部署步骤](docs/DEPLOY.md)校验并烧录一次。旧版 1.x 和 Beta 1 均不兼容。
+2. 两轴停稳、确保能独立断电，关闭模型，运行 `CMFOC_Verify` 验证两套例程的静止采集和虚拟电机。此命令需要实板，仅请求 Mode 0 和 1。
+3. 手动操作时打开外部模式，保持 Mode、Lease、Load A 为零，连接并运行，点击模型左下方的「应用 PreRUN 速度 PI」。查看右下角「算法与增益」，确认 1 为 ABZ 或 2 为 SMO，并核对 Kp、Ki。每次重新连接都要应用。查看回读不会启动实机。
+4. 修改速度环 Kp、Ki 后，停机再应用即可。电机常数、限幅、其他 PI 和算法改动需重新生成并烧录。SMO 仍依赖 ABZ 执行保护与 M2 加载。
 
-两个例程使用同一份 [PreRUN.m](PreRUN.m)。端口号存放在 local/port.txt，独立于控制参数。修改电机、PI 或算法后必须重建并同步烧录。仅支持已适配的 CMFOC3.1 Kinco 对拖例程，未开放磁编码器热切换或任意第三方 SLX 直接运行。
+## 4　Simulink 二次开发
 
-项目文档以本页和 docs/DEPLOY.md 为准。docs/v1 及 docs/current 是旧版实验资料，路径和部署步骤可能不同。
+- 点击模型下方「打开 CMFOC 3.1 信号库」，或执行 `open_system('CMFOC31_lib')`。项目根目录在路径上时，刷新 Library Browser 后查找 CMFOC 3.1。库注册使用 [MathWorks 的 slblocks 机制](https://www.mathworks.com/help/simulink/ug/adding-libraries-to-the-library-browser.html)。
+- 在开发副本使用 12 个原生 Selector 块，从 29 路 single 输入帧选取信号。只想换曲线时优先在 SDI 中勾选已有信号，取消勾选即可隐藏。关闭图窗不会减少串口帧宽。过多同步绘图会拖慢界面。
+- 在两个模型中保持相同的外部模式面板结构。修改离线闭环中的算法后，保存关闭模型，在 MATLAB 执行 `CMFOC_Build('D:\tools\gcc_arm')`。执行结束不会烧录。任一模型 XCP 结构不兼容时构建会终止。
+- 适用范围为本项目两套例程。尚未实现任意 SLX 部署、通用 ADC/PWM 驱动块及工具栏一键下载。详见[测试边界](docs/VERIFY.md)。
+
+本包为学术环境生成的预发布实验版本。生成代码带 Academic License 使用范围提示，商业用途需另行确认授权。docs/v1 及 docs/current 是历史资料。

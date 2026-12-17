@@ -2,7 +2,7 @@
 
 ## 电脑端
 
-使用 [完整包](../README.md) 解压到 D:\CM31。只有源码的用户需在根目录用 PowerShell 7 执行 `./fetch.ps1`，它按两个固定标签下载 ELF 与 HEX，并比对 SHA-256。已有不同文件时停止，请保留工程并换新目录。
+使用 [完整包](../README.md) 解压到 D:\CM31。只有源码的用户需在根目录用 PowerShell 7 执行 `./fetch.ps1`，它按本版本标签下载 ELF 与 HEX，并比对 SHA-256。已有不同文件时停止，请保留工程并换新目录。
 
 MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，进入相应模型时注册 CMFOC31，分别运行离线验证、生成 ERT 主机文件及校验结构。每个例程独立拥有 build、缓存和日志。默认激活 ABZ。只有 COM 设置写入本包 local 目录，不修改 startup.m 或全局 pathdef。打开例程会更改 Simulink 本次会话的生成目录。退出前可运行 `CMFOC_Uninstall` 移除本包的会话路径，不删除其他项目共享的目标注册。重启 MATLAB 可恢复原会话外的文件生成设置。
 
@@ -21,7 +21,7 @@ MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，
 ./deploy.ps1 -Example ABZ -Flash -OpenOcdRoot 'D:\tools\openocd'
 ```
 
-SMO 使用同一命令，将 ABZ 替换为 SMO。必须看到 Verified OK 并正常退出。未指定 -Flash 时不触碰设备。
+ABZ 和 SMO 共用根目录 build/firmware 中的一份固件，-Example 指定要核对的模型，不改变烧录内容。必须看到 Verified OK 并正常退出。未指定 -Flash 时不触碰设备。
 
 ## 静止通信检查
 
@@ -33,7 +33,15 @@ validate_link('idle')
 validate_link('virtual')
 ```
 
-无感固件第一行改为 SMO。两项都应保持两路 Pwm 为零，Fault 与 Errors 为零。先核实母线、轴速、PASS 和连接关闭。若校验失败，先核对板上固件、当前例程、端口及其他工程同名路径。不要绕过校验。日志位于 Examples/所选例程/build。同名文件会被覆盖。
+无感例程第一行改为 SMO。也可单独运行 `CMFOC_Verify` 自动执行 ABZ、SMO、ABZ 三轮静止与虚拟检查，每轮结束后都会断开。两项都应保持两路 Pwm 为零，Fault 与 Errors 为零。先核实母线、轴速、PASS 和连接关闭。若校验失败，先核对板上固件、当前例程、端口及其他工程同名路径。不要绕过校验。日志位于 Examples/所选例程/build。同名文件会被覆盖。
+
+## 手动使用外部模式
+
+按 README 打开任一例程。连接并启动外部模式后，确认两轴停稳、Mode、Lease 和 Load A 全零，再点击应用按钮。脚本 validate_link 已包含应用步骤。Profile 由模型自动填写，不建议手改。任一算法或增益切换会清除 M2 定向结果。运行中改变 Profile 将停止输出，检查故障 10。断开后上次选择失效。
+
+在 SDI 选择 M1_FRAME。第 27 至 29 路应分别为算法编号、Kp、Ki。默认 ABZ 为 1 / 0.014 / 0.36，SMO 为 2 / 0.007 / 0.22。回读不符时禁止启动。虚拟试验将 Speed rpm 设为 ABZ 30 或 SMO 300，Mode 设为 1。检查第 3 路虚拟转速、第 14 路故障、第 15 路 PWM 位图。后两者必须始终为零。结束时 Mode 回零，停止并断开。第 20 路在 ABZ 下为虚拟 ia，在 SMO 下为估速，实际 ia 请看第 8 路。
+
+在模型副本添加监视时，从 Snapshot 输出拉一条分支，连接库中的 Phase AB A，再接 Scope。删除监视时仅删除该分支和新块，保留原有 Snapshot 与 Monitor。外部模式结构改动要同步两套模型并重建。仅在 SDI 隐藏曲线无需重建。
 
 ## 限时试验
 
@@ -43,12 +51,12 @@ validate_link('virtual')
 
 ## 自定义算法
 
-在独立副本中编辑 PreRUN.m 或模型。模型结构与控制参数仍需编译。可先执行 `CMFOC_Open('ABZ','normal')` 仿真，再关闭模型。PowerShell 7 下使用 Arm GNU Toolchain 15.2.Rel1 和 MATLAB R2024b。
+在独立副本中编辑 PreRUN.m 或模型。速度 Kp 和 Ki 可在停机时应用，允许范围分别为 (0, 0.02] 和 (0, 0.5]。数值通过边界检查不代表闭环一定稳定。固件将 Ki 乘以 0.001 送入速度环。其余控制参数和模型结构仍需编译。可先执行 `CMFOC_Open('ABZ','normal')` 仿真，再关闭模型。PowerShell 7 下使用 Arm GNU Toolchain 15.2.Rel1 和 MATLAB R2024b。
 
 ```powershell
 ./deploy.ps1 -Example ABZ -Build -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'
 ```
 
-此命令生成 ERT、ARM ELF 和 HEX 并校验文件，不烧录。GccRoot 下应有 bin/arm-none-eabi-gcc.exe。成功后对应目录 build/firmware/local.json 成为本次构建的摘要。检查通过再显式执行上面的 -Flash 命令，并重新完成静止、虚拟和限时验证。仅修改 C 时可在已有有效生成物的副本使用 build.ps1 -ReuseCode。恢复发布应用请用原 ZIP 另解压，不要混用本地生成的 ELF 和发布 HEX。
+此命令生成 ERT、ARM ELF 和 HEX 并校验文件，不烧录。GccRoot 下应有 bin/arm-none-eabi-gcc.exe。成功后根目录 build/firmware 下 ABZ.json 与 SMO.json 成为本次构建的摘要。检查通过再显式执行上面的 -Flash 命令，并重新完成静止、虚拟和限时验证。仅修改 C 时可在已有有效生成物的副本使用 build.ps1 -ReuseCode。恢复发布应用请用原 ZIP 另解压，不要混用本地生成的 ELF 和发布 HEX。
 
 本机摘要用于发现文件错配，无法证明开发者自定义算法可安全上板。修改保护、信号布局或电机参数后需单独验证。

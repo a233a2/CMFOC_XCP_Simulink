@@ -1,8 +1,8 @@
 function generate_code
 folder=fileparts(mfilename('fullpath'));
 cfg=PreRUN;
-top='CM31_M1_XCP'; ctrl='CM31_M1_FOC';
-loadCtrl='CM31_M2_FOC';
+top='CM31_M1_XCP'; ctrl='CM31_M1_SMO';
+loadCtrl='CM31_M2_SMO';
 assert(~bdIsLoaded(loadCtrl) && ~bdIsLoaded(top) && ~bdIsLoaded(ctrl),'请先保存并关闭 CM31 模型。');
 load_system(fullfile(folder,[top '.slx']));
 cleanup=onCleanup(@() close_build(top,ctrl));
@@ -21,6 +21,9 @@ set_param(ctrl,'SystemTargetFile','ert.tlc','TargetLang','C', ...
     'ZeroInternalMemoryAtStartup','on','ZeroExternalMemoryAtStartup','on', ...
     'FixedStep','0.00005','DefaultParameterBehavior','Inlined','SignalLogging','off');
 Simulink.SubSystem.copyContentsToBlockDiagram([top '/离线闭环/双环 FOC'],ctrl);
+if ~strcmp(ctrl,loadCtrl)
+    CMFOC_Gains(ctrl,cfg);
+end
 if strcmp(ctrl,loadCtrl)
     % M2 保留 ABZ 电流控制，移除 M1 专用启动和观测器。
     for part={'发送 ADC','读取 ADC','强拖启动','读取 Duty','电压延迟','滑模观测器与锁相环','控制采样','发送 SMO','读取 SMO','Estimate'}
@@ -50,13 +53,13 @@ if strcmp(ctrl,loadCtrl)
     assert(all(get_param(h.Inport(1),'Line')~=-1) && get_param(h.Outport,'Line')~=-1);
 end
 end
-for model={'CM31_M1_FOC',loadCtrl,top}
+for model={'CM31_M1_SMO',loadCtrl,top}
     m=model{1};
     slbuild(m);
     path=fullfile(folder,'build','generated',[m '_ert_rtw']);
     if strcmp(m,loadCtrl)
         srcText=fileread(fullfile(path,[m '.c']));
-        assert(contains(srcText,'CM31_M2_FOC_U.Signals[5]'),'M2 转矩给定未生成');
+        assert(contains(srcText,'CM31_M2_SMO_U.Signals[5]'),'M2 转矩给定未生成');
     end
     info=load(fullfile(path,'buildInfo.mat'),'buildInfo').buildInfo;
     src=replace(string(info.getSourceFiles(true,true)),'$(START_DIR)',fileparts(path));

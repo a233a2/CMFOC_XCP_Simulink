@@ -27,7 +27,7 @@ CMFOC_Check(folder,true);
 cfg=PreRUN;
 assert(isfile(fullfile(folder,'build','generated',[m '_ert_rtw'],'buildInfo.mat')), ...
     '首次使用或工程已迁移，请先在 MATLAB 执行 generate_code 生成本机 XCP 信息。');
-assert(isfile(fullfile(folder,'build','firmware',[m '.elf'])),'缺少配套的 XCP ELF，请查看 docs/DEPLOY.md。');
+assert(isfile(fullfile(fileparts(fileparts(folder)),'build','firmware',[m '.elf'])),'缺少配套的 XCP ELF，请查看 docs/DEPLOY.md。');
 assert(any(strcmpi(serialportlist('available'),cfg.Port)),'串口不存在或被其他进程占用');
 open_system(fullfile(folder,[m '.slx']));
 cleanup=onCleanup(@() close_test(m));
@@ -46,6 +46,7 @@ set_param(m,'SimulationCommand','start');
 pause(1);
 assert(strcmp(get_param(m,'ExtModeConnected'),'on'));
 fprintf('CONNECTED %s mode 0\n',test);
+request=CMFOC_Apply;pause(.25);
 write=@(name,x)set_param([m '/' name],'Value',num2str(x));
 if strcmp(test,'stream')
     % 保持 Mode、Lease 和负载为零。只写回显字，验证整个链路。
@@ -142,10 +143,12 @@ for i=1:run.SignalCount
 end
 assert(exist('trace','var')==1,'M1_FRAME missing');
 t=trace.Time(:);
-if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,26,[]).';end
+if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,29,[]).';end
 data=double(data);
-names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','Smo_rpm','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready'};
+names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','Smo_rpm','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready','Profile','SpeedKp','SpeedKi'};
 writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[label '.csv']));
+echo=all(single(data(:,27:29))==request,2);
+assert(any(echo) && all(echo(data(:,1)~=0)),'算法或速度增益回读不匹配');
 dt=diff(t);
 fprintf('%s %d frames %.2f Hz max gap %.2f ms, bus %.2f..%.2f V, current peak %.3f A, peak %.2f us, errors %g\n',test,numel(t),1/mean(dt),max(dt)*1000,min(data(:,7)),max(data(:,7)),max(abs(data(:,8:9)),[],'all'),max(data(:,16)),max(data(:,17)));
 fprintf('PWM %s state %s faults %s, raw count %d..%d change %+d Z %+d rpm %.1f..%.1f\n',mat2str(unique(data(:,15)).'),mat2str(unique(data(:,13),'stable').'),mat2str(unique(data(:,14)).'),min(data(:,5)),max(data(:,5)),data(end,5)-data(1,5),data(end,6)-data(1,6),min(data(:,4)),max(data(:,4)));
