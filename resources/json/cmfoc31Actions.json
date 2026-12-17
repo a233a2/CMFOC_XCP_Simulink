@@ -1,0 +1,140 @@
+{
+  "version": "1.0",
+  "entries": [
+    {
+      "type": "Action",
+      "id": "cm31ABZAction",
+      "text": "有感 ABZ",
+      "description": "有感 ABZ",
+      "command": "CMFOC_Action('ABZ')",
+      "commandType": "Script",
+      "icon": "cm31ABZIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31ABZIcon",
+      "icon16": "ABZ_16.png",
+      "icon24": "ABZ_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31SMOAction",
+      "text": "无感 SMO",
+      "description": "无感 SMO",
+      "command": "CMFOC_Action('SMO')",
+      "commandType": "Script",
+      "icon": "cm31SMOIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31SMOIcon",
+      "icon16": "SMO_16.png",
+      "icon24": "SMO_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31LibraryAction",
+      "text": "硬件库",
+      "description": "硬件库",
+      "command": "CMFOC_Action('Library')",
+      "commandType": "Script",
+      "icon": "cm31LibraryIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31LibraryIcon",
+      "icon16": "Library_16.png",
+      "icon24": "Library_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31ConfigAction",
+      "text": "PreRUN",
+      "description": "PreRUN",
+      "command": "CMFOC_Action('Config')",
+      "commandType": "Script",
+      "icon": "cm31ConfigIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31ConfigIcon",
+      "icon16": "Config_16.png",
+      "icon24": "Config_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31NormalAction",
+      "text": "离线仿真",
+      "description": "离线仿真",
+      "command": "CMFOC_Action('Normal')",
+      "commandType": "Script",
+      "icon": "cm31NormalIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31NormalIcon",
+      "icon16": "Normal_16.png",
+      "icon24": "Normal_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31ExternalAction",
+      "text": "外部模式",
+      "description": "外部模式",
+      "command": "CMFOC_Action('External')",
+      "commandType": "Script",
+      "icon": "cm31ExternalIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31ExternalIcon",
+      "icon16": "External_16.png",
+      "icon24": "External_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31CheckAction",
+      "text": "文件检查",
+      "description": "文件检查",
+      "command": "CMFOC_Action('Check')",
+      "commandType": "Script",
+      "icon": "cm31CheckIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31CheckIcon",
+      "icon16": "Check_16.png",
+      "icon24": "Check_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31BuildAction",
+      "text": "构建固件",
+      "description": "构建固件",
+      "command": "CMFOC_Action('Build')",
+      "commandType": "Script",
+      "icon": "cm31BuildIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31BuildIcon",
+      "icon16": "Build_16.png",
+      "icon24": "Build_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31DeployAction",
+      "text": "构建并下载",
+      "description": "构建并下载",
+      "command": "CMFOC_Action('Deploy')",
+      "commandType": "Script",
+      "icon": "cm31DeployIcon"
+    },
+    {
+      "type": "Icon",
+      "id": "cm31DeployIcon",
+      "icon16": "Deploy_16.png",
+      "icon24": "Deploy_24.png"
+    }
+  ]
+}

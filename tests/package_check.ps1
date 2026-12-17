@@ -19,3 +19,8 @@ try{& "$dir/deploy.ps1" -Example ABZ}catch{
 }
 if(!$caught){throw 'Swapped ELF accepted'}
 Write-Host 'PACKAGE PASS | altered ELF rejected'
+Add-Content -LiteralPath "$dir/CMFOC31_lib.slx" -Value 'tampered'
+try{& "$dir/deploy.ps1" -Example SMO;throw 'Altered library accepted'}catch{
+    if($_.Exception.Message -notmatch 'Unexpected hardware library'){throw}
+}
+Write-Host 'PACKAGE PASS | altered library rejected'

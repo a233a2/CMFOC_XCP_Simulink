@@ -12,6 +12,12 @@ else
     kit=jsondecode(fileread(fullfile(folder,'release.json')));
     cfgFile=fullfile(folder,'defaults.json');
 end
+library=fullfile(fileparts(mfilename('fullpath')),'CMFOC31_lib.slx');
+assert(isfield(kit,'library') && strcmp(CMFOC_Hash(library),kit.library),'库与固件不匹配，请重新构建。');
+if bdIsLoaded('CMFOC31_lib')
+    assert(strcmpi(get_param('CMFOC31_lib','FileName'),library) && strcmp(get_param('CMFOC31_lib','Dirty'),'off'), ...
+        '请关闭其他版本的库或保存库后重新构建。');
+end
 for key=["elf","hex","slx"]
     f=fullfile(fw,[m '.' char(key)]);
     if key=="slx",f=fullfile(folder,[m '.slx']);end

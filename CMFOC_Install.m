@@ -6,6 +6,7 @@ for feature=["Simulink","MATLAB_Coder","Real-Time_Workshop","RTW_Embedded_Coder"
     assert(license('test',char(feature)),'缺少许可 %s。',feature);
 end
 if nargin,CMFOC_Port(port);end
+CMFOC_Toolstrip;
 for name=["ABZ","SMO"]
     folder=CMFOC_Select(name);
     CMFOC_Check(folder,false);

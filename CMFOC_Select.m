@@ -27,6 +27,12 @@ addpath(root,folder,fullfile(root,'tools'),'-begin');
 assert(strcmpi(which('PreRUN'),fullfile(root,'PreRUN.m')) && ...
     strcmpi(which('validate_link'),fullfile(folder,'validate_link.m')), ...
     '路径冲突。请将当前文件夹切换到支持包根目录，关闭同名旧工程。');
+if loading
+    c=slLoadedToolstripComponents;
+    if isempty(c)||~any(strcmp({c.name},'CMFOC31') & strcmpi({c.path},root))
+        CMFOC_Toolstrip;
+    end
+end
 setappdata(0,'CMFOC31Example',profile);
 if ~loading
     clear setup31 validate_link validate_normal generate_code cm31_mode validate_fast

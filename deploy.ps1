@@ -19,6 +19,7 @@ $manifest=if($local){"$fw/$Example.json"}else{"$dir/release.json"}
 $kit=Get-Content $manifest -Raw | ConvertFrom-Json
 if($local -and $kit.tag -ne "LOCAL-DUAL"){throw 'Local build profile mismatch'}
 if($local -and (Get-FileHash "$dir/build/config.json").Hash -ne $kit.config){throw 'Rebuild local firmware'}
+if((Get-FileHash "$PSScriptRoot/CMFOC31_lib.slx").Hash -ne $kit.library){throw 'Unexpected hardware library'}
 foreach($ext in 'hex','elf','slx'){
     $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
     if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Unexpected $ext. Stopping before hardware access."}

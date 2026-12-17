@@ -60,3 +60,25 @@ validate_link('virtual')
 此命令生成 ERT、ARM ELF 和 HEX 并校验文件，不烧录。GccRoot 下应有 bin/arm-none-eabi-gcc.exe。成功后根目录 build/firmware 下 ABZ.json 与 SMO.json 成为本次构建的摘要。检查通过再显式执行上面的 -Flash 命令，并重新完成静止、虚拟和限时验证。仅修改 C 时可在已有有效生成物的副本使用 build.ps1 -ReuseCode。恢复发布应用请用原 ZIP 另解压，不要混用本地生成的 ELF 和发布 HEX。
 
 本机摘要用于发现文件错配，无法证明开发者自定义算法可安全上板。修改保护、信号布局或电机参数后需单独验证。
+
+## 通过工具条构建与下载
+
+1. 打开本包模型。工具条由本会话注册。若未显示，进入包根目录执行 `CMFOC_Toolstrip`。同一 MATLAB 会话仅使用一份支持包，换版本建议重新启动 MATLAB。
+2. 对照开发的例程修改双环 FOC，先完成离线仿真，保存算法改动。若仅改变临时运行参数或模式，关闭且不保存，再打开原模型。
+3. 选择 **CMFOC 3.1 → 构建固件**。程序会关闭已保存的模型、为 ABZ 和 SMO 分别生成 ERT、检查两边 XCP 校验字、编译链接并重新打开原例程。输出位于根目录 build/firmware。两份模型及 CMFOC31_lib.slx 需配套，切勿混用旧版缓存。
+4. 只有满足前述烧录条件时才选择 **构建并下载**。仅连接目标板的 DAPLink，首次选择含 bin/openocd.exe 与 openocd/scripts 的工具目录。构建完毕再次核对提示中的 HEX 摘要。默认取消，取消时保留构建文件。确认后执行 deploy.ps1 的探测、写入、校验及复位。此按钮不会启动电机。该路径目前只做了离线构建与取消测试。
+5. 工具目录记录在 MATLAB 的 CMFOC31 首选项。切换工具链时可在 MATLAB 使用 `setpref('CMFOC31','gcc','D:\tools\gcc_arm')` 和 `setpref('CMFOC31','openocd','D:\tools\openocd')`。
+
+## 控制器接口
+
+双击离线闭环中的双环 FOC。左侧「测量与给定」链接 Fast inputs，下方 DutyABC 输出前链接 PWM ABC。不同接口采样周期和维度不可混接。
+
+| 库块 | 用途 |
+|---|---|
+| Phase ADC | 快环第 1、2 路 ia、ib 组成向量，另输出第 3 路母线电压。BSP 已完成电流零偏和单位换算。 |
+| Rotor feedback | 第 4、5 路为电角度 rad 和速度 rpm。ABZ 来自底层定位与计数计算，SMO 在观测器处理后使用估算量。 |
+| References | 第 6 至 9 路分别为 M1 速度或 M2 Iq 给定、Id 给定、闭环许可、运行标记。 |
+| Fast inputs | 合并以上三组，共 9 个 single 输入元素，输出 8 组信号。 |
+| PWM ABC | 三相占空比向量，3 个 single，50 μs。固件检查范围和写入窗口后才更新桥臂，仿真接虚拟对象。 |
+
+独立使用分组块时，将同一个 9 元素快环向量并接到各块。它们不会自行读取寄存器。不可将 29 路 M1_FRAME 当作快环采样。当前支持固定接口下的控制算法修改，未实现通用引脚映射、AS5600 或 MT6701 即插即用。

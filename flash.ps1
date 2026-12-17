@@ -8,7 +8,8 @@ if($ProbeOnly){$opts+=@('-c','reset_config none connect_deassert_srst','-c','ini
  $fw="$PSScriptRoot/build/firmware"
  $manifest=if(Test-Path "$fw/$Example.json"){"$fw/$Example.json"}else{"$dir/release.json"}
  $kit=Get-Content $manifest -Raw | ConvertFrom-Json
- foreach($ext in 'hex','elf','slx'){
+ if((Get-FileHash "$PSScriptRoot/CMFOC31_lib.slx").Hash -ne $kit.library){throw 'Unexpected hardware library'}
+foreach($ext in 'hex','elf','slx'){
     $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
     if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Mismatched $ext, flash cancelled"}
  }

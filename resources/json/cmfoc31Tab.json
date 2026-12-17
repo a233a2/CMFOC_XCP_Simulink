@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "entries": [
+    {
+      "type": "Tab",
+      "id": "cmfoc31Tab",
+      "title": "CMFOC 3.1",
+      "children": [
+        {
+          "type": "Section",
+          "title": "例程",
+          "children": [
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31ABZAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31SMOAction"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Section",
+          "title": "开发",
+          "children": [
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31LibraryAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31ConfigAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31NormalAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31ExternalAction"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Section",
+          "title": "目标板",
+          "children": [
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31CheckAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31BuildAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31DeployAction"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

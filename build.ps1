@@ -27,7 +27,7 @@ try {
  $modelDir="Examples/$variant"
  $suffix=if($variant -eq 'SMO'){'SMO'}else{'FOC'}
  foreach ($name in "CM31_M1_$suffix","CM31_M2_$suffix",'CM31_M1_XCP'){
-   foreach ($file in "$modelDir/CM31_M1_XCP.slx",'PreRUN.m',"$modelDir/setup31.m","$modelDir/cm31_mode.m","$modelDir/generate_code.m",'CMFOC_SetupModel.m','CMFOC_Gains.m' ){
+   foreach ($file in "$modelDir/CM31_M1_XCP.slx",'PreRUN.m',"$modelDir/setup31.m","$modelDir/cm31_mode.m","$modelDir/generate_code.m",'CMFOC_SetupModel.m','CMFOC_Gains.m','CMFOC31_lib.slx' ){
       if ((Get-Item $file).LastWriteTimeUtc -gt (Get-Item "$modelDir/build/$name.json").LastWriteTimeUtc){throw 'Regenerate code after model or configuration changes'}
    }
  }
@@ -89,6 +89,7 @@ try {
  foreach($variant in 'ABZ','SMO'){
     $modelDir="Examples/$variant"
     $kit=@{tag="LOCAL-DUAL";checksum=$checksum;
+       library=(Get-FileHash CMFOC31_lib.slx).Hash.ToLowerInvariant()
        slx=(Get-FileHash "$modelDir/CM31_M1_XCP.slx").Hash.ToLowerInvariant()
        hex=(Get-FileHash "$out/CM31_M1_XCP.hex").Hash.ToLowerInvariant()
        elf=(Get-FileHash $elf).Hash.ToLowerInvariant()

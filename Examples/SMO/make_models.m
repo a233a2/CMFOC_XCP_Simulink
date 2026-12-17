@@ -105,8 +105,8 @@ note(m,25,57,'向下查看强拖与 SMO。电角度 rad，电流 A，母线 V，
 tags={'Iabc','Vbus','Theta','Rpm','Target','IdRef','Closed','Run'};
 op(m,'Inport','Signals',{},'SampleTime','0.00005','PortDimensions','9','OutDataTypeStr','single','Position',[42 285 72 305]);
 wire(m,'Signals',tagBlock(m,'ADC',true,88,295));
-set_param([m '/Signals'],'Position',[-55 285 -25 305]);
-set_param([m '/发送 ADC'],'Position',[-15 284 65 306]);
+set_param([m '/Signals'],'Position',[-55 76 -25 96]);
+set_param([m '/发送 ADC'],'Position',[-15 75 65 97]);
 src=tagBlock(m,'ADC',false,25,948);
 r='强拖启动';
 sub(m,r,{src},@force31);
@@ -128,7 +128,9 @@ op(m,'Outport','Estimate',{},'Position',[680 1003 710 1023]);
 add_line(m,[name '/2'],'Estimate/1','autorouting','on');
 
 note(m,25,880,'SMO  |  电流与上周期占空比 → 反电势 → PLL → 电角度、机械速度。低速以旋转磁场启动。',12);
-op(m,'Demux','测量与给定',{tagBlock(m,'SMO',false,10,365)},'Outputs','[2 1 1 1 1 1 1 1]','Position',[132 115 138 475]);
+load_system('CMFOC31_lib');
+add_block('CMFOC31_lib/Fast inputs',[m '/测量与给定'],'Position',[95 115 185 475]);
+wire(m,tagBlock(m,'SMO',false,-34,295),'测量与给定');
 ports=get_param([m '/测量与给定'],'PortHandles');
 for i=1:8
  pos=get_param(ports.Outport(i),'Position');
@@ -464,7 +466,11 @@ for i=1:numel(tags)
     left=x+335*floor((i-1)/3);
     row=y+54*mod(i-1,3);
     source=tagBlock(p,tags{i},false,left,row);
-    op(p,'Outport',names{i},{source},'Port',num2str(i),'Position',[left+180 row-8 left+210 row+8]);
+    if i==1
+        add_block('CMFOC31_lib/PWM ABC',[p '/PWM'],'Position',[left+125 row-15 left+210 row+15],'ShowName','off');
+        wire(p,source,'PWM');source='PWM';
+    end
+    op(p,'Outport',names{i},{source},'Port',num2str(i),'Position',[left+245 row-8 left+275 row+8]);
 end
 end
 

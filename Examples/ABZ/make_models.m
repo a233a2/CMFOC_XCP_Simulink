@@ -79,7 +79,9 @@ note(m,25,8,'M1   |   ABZ 增量编码器双环 FOC    ·    ADC 20 kHz    ·   
 note(m,25,57,'所有角度均为电角度 rad。电流 A，母线 V，转速 rpm。电角零点由每轮定位获得，编码器为 10000 计数/转。',11);
 tags={'Iabc','Vbus','Theta','Rpm','Target','IdRef','Closed','Run'};
 op(m,'Inport','Signals',{},'SampleTime','0.00005','PortDimensions','9','OutDataTypeStr','single','Position',[42 285 72 305]);
-op(m,'Demux','测量与给定',{'Signals'},'Outputs','[2 1 1 1 1 1 1 1]','Position',[132 115 138 475]);
+load_system('CMFOC31_lib');
+add_block('CMFOC31_lib/Fast inputs',[m '/测量与给定'],'Position',[95 115 185 475]);
+wire(m,'Signals','测量与给定');
 ports=get_param([m '/测量与给定'],'PortHandles');
 for i=1:8
  pos=get_param(ports.Outport(i),'Position');
@@ -414,7 +416,11 @@ for i=1:numel(tags)
     left=x+335*floor((i-1)/3);
     row=y+54*mod(i-1,3);
     source=tagBlock(p,tags{i},false,left,row);
-    op(p,'Outport',names{i},{source},'Port',num2str(i),'Position',[left+180 row-8 left+210 row+8]);
+    if i==1
+        add_block('CMFOC31_lib/PWM ABC',[p '/PWM'],'Position',[left+125 row-15 left+210 row+15],'ShowName','off');
+        wire(p,source,'PWM');source='PWM';
+    end
+    op(p,'Outport',names{i},{source},'Port',num2str(i),'Position',[left+245 row-8 left+275 row+8]);
 end
 end
 
