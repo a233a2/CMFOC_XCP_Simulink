@@ -51,6 +51,11 @@ void run_dual(void)
         advance(60000,1,rpm,p);
         mexPrintf("Virtual %.0f rpm -> %.3f, fault %u\n",rpm,mon.rpm,mon.fault);
         CHECK(armed && !mon.fault && fabsf(mon.rpm-rpm)<2);
+        float tune[]={p[0],p[1]*.95f,p[2]*.95f};
+        advance(2000,1,rpm,tune);axis_snapshot(v);
+        CHECK(armed && !mon.fault && v[27]==tune[1] && v[28]==tune[2]);
+        CHECK((i==1?CM31_M1_SMO_Kp:CM31_M1_FOC_Kp)==tune[1]);
+        CHECK((i==1?CM31_M1_SMO_Ki:CM31_M1_FOC_Ki)==tune[2]*.001f);
         advance(40,1,rpm,i==1?a:b);
         CHECK(!armed && !selected.id && mon.fault==BAD_VALUE);
         advance(100,0,0,z);

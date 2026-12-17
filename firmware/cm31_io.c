@@ -1,14 +1,21 @@
 /* CMFOC 3.1 board services for Simulink-generated C. No bridge enable here. */
 #include <stddef.h>
 #include "cm31_io.h"
+#ifdef CM31_PROJECT
+#include "bsp_pwm_adc.h"
+#include "CM31_Task.h"
+#else
 #include "cm31_scheduler.h"
+#endif
 #include "bsp_board.h"
 #include "enc_abz.h"
 
 static const bsp_adc_sample_t *frame;
 static uint32_t zero_u,zero_v;
 static uint8_t read_channel,write_channel;
+#ifndef CM31_PROJECT
 static bool committed;
+#endif
 
 void cm31_sample(unsigned axis,const bsp_adc_sample_t *sample,uint32_t offset_u,uint32_t offset_v)
 {
@@ -16,8 +23,14 @@ void cm31_sample(unsigned axis,const bsp_adc_sample_t *sample,uint32_t offset_u,
     zero_u=offset_u;
     zero_v=offset_v;
     read_channel=axis<2 ? (uint8_t)(axis+1) : 0;
+#ifdef CM31_PROJECT
+    write_channel=read_channel;
+    CM31_Task_step();
+    write_channel=0;
+#else
     CM31_Read_U.Channel=read_channel;
     CM31_Read_step();
+#endif
     read_channel=0;
     frame=NULL;
 }
@@ -46,6 +59,7 @@ void cm31_led(uint8_t state)
 }
 
 /* Only the protected path in axis.c may open one write window. */
+#ifndef CM31_PROJECT
 bool cm31_submit(unsigned axis,const float duty[3])
 {
     if(axis>=2 || !duty){return false;}
@@ -57,6 +71,7 @@ bool cm31_submit(unsigned axis,const float duty[3])
     write_channel=0;
     return committed && CM31_Write_Y.Accepted==1;
 }
+#endif
 uint8_t cm31_pwm(uint8_t channel,float a,float b,float c)
 {
     const uint8_t expected=write_channel;
@@ -66,6 +81,8 @@ uint8_t cm31_pwm(uint8_t channel,float a,float b,float c)
     const unsigned axis=channel-1U;
     if(!bsp_bridge_check_write_window(axis,NULL,NULL)){return 0;}
     bsp_bridge_set_duties(axis,a,b,c);
+    #ifndef CM31_PROJECT
     committed=true;
+    #endif
     return 1;
 }

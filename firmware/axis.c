@@ -172,7 +172,10 @@ void axis_command(float mode,float rpm,float lease,float amps,const float profil
 #endif
     profile_t next={profile[0],profile[1],profile[2]};
     bool idle=!armed && cmd.mode==0 && mode==0 && lease==0 && amps==0;
-    profile_result action=profile_check(selected,next,idle);
+    /* Same virtual controller only. Never hot-switch algorithms or tune a live bridge. */
+    bool tuning=armed && cmd.mode==1 && mon.mode==1 && mode==1 && lease==0 && amps==0 &&
+        selected.id!=0 && selected.id==next.id;
+    profile_result action=profile_check(selected,next,idle || tuning);
     if(action==REJECT || (action==APPLY && !(fabsf(mon.actual_rpm)<3 && fabsf(load.speed)<3))){
         stop(BAD_VALUE);
         selected=disabled_profile;

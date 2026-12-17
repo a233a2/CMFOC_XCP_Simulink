@@ -1,5 +1,5 @@
 # Package a clean commit plus the original, pinned board binaries only.
-param([string]$Version='2.0.0-beta.6')
+param([string]$Version='2.0.0-beta.7')
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^[0-9][0-9a-zA-Z.-]+$'){throw 'Bad version'}
 Push-Location $PSScriptRoot

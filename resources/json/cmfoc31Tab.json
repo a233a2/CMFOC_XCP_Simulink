@@ -15,6 +15,15 @@
               "children": [
                 {
                   "type": "PushButton",
+                  "action": "cm31NewAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
                   "action": "cm31ABZAction"
                 }
               ]
@@ -49,6 +58,15 @@
                 {
                   "type": "PushButton",
                   "action": "cm31ConfigAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31TuneAction"
                 }
               ]
             },

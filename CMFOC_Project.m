@@ -1,0 +1,113 @@
+function out=CMFOC_Project(action,m,gcc)
+% 独立模型入口。生成目录位于用户项目的 .cm31 内。
+out=[];
+if nargin<2,m=bdroot;end
+m=char(m);root=fileparts(mfilename('fullpath'));
+if strcmp(action,'config')
+    run(fullfile(m,'PreRUN.m'));
+    assert(ischar(cfg.Port)&&isrow(cfg.Port)&&~isempty(regexp(cfg.Port,'^COM[1-9][0-9]*$','once')));
+    for key={'Axis','Baud','FastHz','PwmHz','DeadtimeNs','Reference','Gain','Bias','Limit'}
+        validateattributes(cfg.(key{1}),{'double'},{'real','scalar','finite','>=',-realmax('single'),'<=',realmax('single')});
+    end
+    assert(ismember(cfg.Axis,[1 2])&&cfg.Baud==6000000&&ismember(cfg.PwmHz,[10000 20000])&&...
+        ismember(cfg.FastHz,[10000 20000])&&cfg.FastHz<=cfg.PwmHz&&cfg.DeadtimeNs>=100&&...
+        cfg.DeadtimeNs<=1500&&fix(cfg.DeadtimeNs)==cfg.DeadtimeNs,'采样轴、波特率、载波、快环或死区配置无效。');
+    out=cfg;return
+end
+assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
+file=get_param(m,'FileName');folder=fileparts(file);
+cfg=CMFOC_Project('config',folder);
+b=fullfile(folder,'.cm31',m);
+elf=fullfile(b,[m '.elf']);
+if strcmp(action,'sync') && strcmp(get_param(m,'SimulationMode'),'external')
+    verify(m,b,cfg,file,root);return
+end
+assert(ismember(action,{'load','check','build','external','normal','sync'}),'不支持的工程操作');
+wasDirty=strcmp(get_param(m,'Dirty'),'on');
+if ismember(action,{'build','external','check'})
+    assert(~wasDirty,'存在未保存的修改，请先保存模型。');
+end
+if strcmp(action,'load')
+    if isempty(target.get('Board','CMFOC31'))
+        processor=target.get('Processor','ARM Compatible-ARM Cortex-M');
+        target.add(target.create('Board','Name','CMFOC31','Processors',processor),'SuppressOutput',true);
+    end
+    CMFOC_Toolstrip;
+    set_param(m,'HardwareBoard','CMFOC31');
+end
+if strcmp(action,'sync')
+    assignin('base','cfg',cfg);
+    return
+end
+assert(strcmp(get_param(m,'SimulationStatus'),'stopped') && strcmp(get_param(m,'ExtModeConnected'),'off'),'请先停止并断开。');
+assignin('base','cfg',cfg);
+Simulink.fileGenControl('set','CacheFolder',fullfile(b,'cache'),'CodeGenFolder',fullfile(b,'generated'),...
+    'CodeGenFolderStructure',Simulink.filegen.CodeGenFolderStructure.ModelSpecific,'createDir',true);
+args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(strrep(elf,'\','/'),'''',''''''));
+set_param(m,'ExtModeMexArgs',args);
+if ~wasDirty,set_param(m,'Dirty','off');end
+if strcmp(action,'check'),verify(m,b,cfg,file,root);disp('PROJECT CHECK PASS | no target access');return,end
+if strcmp(action,'build')
+    assert(nargin==3&&isfile(fullfile(gcc,'bin','arm-none-eabi-gcc.exe')),'请提供 Arm GCC 根目录。');
+end
+external=ismember(action,{'external','build'});
+if strcmp(action,'external'),verify(m,b,cfg,file,root);end
+if external
+    set_param([m '/Offline'],'Commented','on');
+    set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off');
+else
+    set_param([m '/Offline'],'Commented','off');
+    set_param(m,'SimulationMode','normal','FixedStep','1/cfg.FastHz','StopTime','1','ReturnWorkspaceOutputs','on');
+end
+if strcmp(action,'external'),set_param(m,'SimulationMode','external','Dirty','off');return,end
+if ~wasDirty,set_param(m,'Dirty','off');end
+if ~strcmp(action,'build'),return,end
+
+original=get_param(m,'InitFcn');
+set_param(m,'SimulationMode','normal','InitFcn','');
+cleanup=onCleanup(@()restore(m,original));
+task='CM31_Task';assert(~bdIsLoaded(task));
+new_system(task);closeTask=onCleanup(@()close_system(task,0));
+set_param(task,'SystemTargetFile','ert.tlc','TargetLang','C','GenCodeOnly','on',...
+    'SolverType','Fixed-step','Solver','FixedStepDiscrete','FixedStep','1/cfg.FastHz',...
+    'EnableMultiTasking','off','ProdHWDeviceType','ARM Compatible->ARM Cortex-M',...
+    'HardwareBoard','CMFOC31','TargetOS','BareBoardExample','StopTime','inf',...
+    'DefaultParameterBehavior','Inlined','SignalLogging','off','GenerateSampleERTMain','on');
+Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
+for name={task,m}
+    model=name{1};slbuild(model);
+    dir=fullfile(b,'generated',[model '_ert_rtw']);
+    info=load(fullfile(dir,'buildInfo.mat'),'buildInfo').buildInfo;
+    src=replace(string(info.getSourceFiles(true,true)),'$(START_DIR)',fileparts(dir));
+    inc=replace(string(info.getIncludePaths(true)),'$(START_DIR)',fileparts(dir));
+    meta=struct('sources',src,'includes',inc,'defines',string(info.getDefines()));
+    writelines(jsonencode(meta),fullfile(b,[model '.json']));
+end
+writelines(jsonencode(cfg),fullfile(b,'config.json'));
+old=pwd;back=onCleanup(@()cd(old));cd(root);
+keys={'CM31_ARM_ROOT','CM31_PROJECT','CM31_NAME'};
+values={char(gcc),b,m};previous=cellfun(@getenv,keys,'UniformOutput',false);
+env=onCleanup(@()setvars(keys,previous));setvars(keys,values);
+status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
+assert(status==0,'独立固件编译失败。');
+stamp=hashes(m,b,cfg,file,root);
+writelines(jsonencode(stamp),fullfile(b,'stamp.json'));
+disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);
+end
+function restore(m,original)
+set_param(m,'InitFcn',original);
+CMFOC_Project('normal',m);
+set_param(m,'Dirty','off');
+end
+function setvars(keys,values)
+for i=1:numel(keys),setenv(keys{i},values{i});end
+end
+function h=hashes(m,b,cfg,file,root)
+h=struct('noDrive',true,'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
+    'cfg',rmfield(cfg,'Port'),'elf',CMFOC_Hash(fullfile(b,[m '.elf'])),'hex',CMFOC_Hash(fullfile(b,[m '.hex'])));
+end
+function verify(m,b,cfg,file,root)
+stamp=fullfile(b,'stamp.json');
+assert(isfile(stamp)&&isequaln(jsondecode(fileread(stamp)),hashes(m,b,cfg,file,root)),...
+    '模型、参数或构建产物未匹配，请保存后重新构建。');
+end

@@ -3,6 +3,24 @@
   "entries": [
     {
       "type": "Action",
+      "id": "cm31NewAction",
+      "text": "新建工程",
+      "description": "创建独立的无驱动工程",
+      "command": "CMFOC_Action('New')",
+      "commandType": "Script",
+      "icon": "cm31ConfigIcon"
+    },
+    {
+      "type": "Action",
+      "id": "cm31TuneAction",
+      "text": "应用参数",
+      "description": "从当前 PreRUN 读取可调参数",
+      "command": "CMFOC_Tune(bdroot)",
+      "commandType": "Script",
+      "icon": "cm31ConfigIcon"
+    },
+    {
+      "type": "Action",
       "id": "cm31ABZAction",
       "text": "有感 ABZ",
       "description": "有感 ABZ",

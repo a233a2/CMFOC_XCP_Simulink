@@ -1,6 +1,8 @@
 # CMFOC 3.1 · 安装、操作与开发
 
-**Beta 6 附件为禁止驱动诊断版。** 实机试转章节只适用于单独重建且经过验证的可驱动固件。使用诊断版请阅读[板级接口](DRIVERS.md)，不要使用工具条重新构建下载。
+**Beta 7 附件为禁止驱动诊断版。** 实机试转章节只适用于单独重建且经过验证的可驱动固件。使用诊断版请阅读[板级接口](DRIVERS.md)，不要使用工具条重新构建下载。
+
+新建自定义 SLX 见[独立工程](PROJECT.md)。下文针对 Kinco 例程。
 
 ## 电脑端
 
@@ -55,7 +57,7 @@ validate_link('virtual')
 
 ## 自定义算法
 
-在独立副本中编辑 PreRUN.m 或模型。速度 Kp 和 Ki 可在停机时应用，允许范围分别为 (0, 0.02] 和 (0, 0.5]。数值通过边界检查不代表闭环一定稳定。固件将 Ki 乘以 0.001 送入速度环。其余控制参数和模型结构仍需编译。可先执行 `CMFOC_Open('ABZ','normal')` 仿真，再关闭模型。PowerShell 7 下使用 Arm GNU Toolchain 15.2.Rel1 和 MATLAB R2024b。
+在独立副本中编辑 PreRUN.m 或模型。速度 Kp 和 Ki 可在停机或同一算法的 Mode 1 虚拟运行时应用，允许范围分别为 (0, 0.02] 和 (0, 0.5]。数值通过边界检查不代表闭环一定稳定。固件将 Ki 乘以 0.001 送入速度环。其余控制参数和模型结构仍需编译。可先执行 `CMFOC_Open('ABZ','normal')` 仿真，再关闭模型。PowerShell 7 下使用 Arm GNU Toolchain 15.2.Rel1 和 MATLAB R2024b。
 
 ```powershell
 ./deploy.ps1 -Example ABZ -Build -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'

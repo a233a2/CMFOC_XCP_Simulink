@@ -2,14 +2,22 @@
 #include "bsp_pwm_adc.h"
 #include "axis.h"
 #include "cm31_as5600.h"
+#ifdef CM31_PROJECT
+#include "project_model.h"
+_Static_assert(sizeof(PROJECT_INPUT.Board)==12*sizeof(float),"Board width");
+_Static_assert(sizeof(OUT.Request)==4*sizeof(float),"Request width");
+#else
 #include "CM31_M1_XCP.h"
+#endif
 #include "ext_mode.h"
 #include "xcp_platform_custom.h"
 #include <stddef.h>
 
+#ifndef CM31_PROJECT
 #define XCP_MODEL CM31_M1_XCP_M
 #define PARAM CM31_M1_XCP_P
 #define OUT CM31_M1_XCP_Y
+#endif
 extern volatile uint32_t cmfoc3_uart_rx_errors, cmfoc3_uart_rx_overflows;
 extern volatile uint32_t cmfoc3_uart_tx_drain_timeouts, cmfoc3_uart_rx_frame_errors;
 volatile uint32_t steps, missed, rejected, submitted, last_error, sessions, phase;
@@ -39,6 +47,14 @@ static void service(void)
     if(now-temp_time>=100){bsp_temp_update_10hz();temp_time=now;}
     if(!active || now==tick){return;}
     missed+=now-tick-1;tick=now;
+    daq_time=rtmGetT(XCP_MODEL);
+#ifdef CM31_PROJECT
+    axis_snapshot(PROJECT_INPUT.Board);
+    cm31_as_window(true);
+    PROJECT_STEP();
+    cm31_as_close();
+    project_request(OUT.Request);
+#else
     float *v=CM31_M1_XCP_U.Board;
     axis_snapshot(v);
     v[16]=cmfoc3_uart_rx_errors+cmfoc3_uart_rx_overflows+cmfoc3_uart_rx_frame_errors+
@@ -46,11 +62,11 @@ static void service(void)
     /* In idle only, channel 20 is the active-low LED pin readback. */
     if(v[0]==0){v[19]=(GPIO_ISTAT(BSP_LED_PORT)&BSP_LED_PIN)?0.0f:1.0f;}
     v[17]=steps;v[18]=OUT.EchoCmd;
-    daq_time=rtmGetT(XCP_MODEL);
     cm31_as_window(v[0]==0 && v[14]==0 && PARAM.Mode_Value==0);
     CM31_M1_XCP_step();
     cm31_as_close();
     axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd,OUT.LoadCmd,OUT.ProfileCmd);
+#endif
     /* Every XCP step produces one DAQ sample. Count unserved events. */
     if(pending){rejected++;}
     ++steps;
@@ -79,11 +95,17 @@ int main(void)
     if(!bsp_board_watchdog_init()){fatal();}
     for(;;){
         axis_off();
-        bsp_led_off();PARAM.LED2_Value=0;PARAM.ASPort_Value=0;
+        bsp_led_off();
+#ifdef CM31_PROJECT
+        PROJECT_INIT();
+        project_start();
+#else
+        PARAM.LED2_Value=0;PARAM.ASPort_Value=0;
         cm31_as_window(false);
         PARAM.LoadA_Value=0;PARAM.Mode_Value=0;PARAM.Lease_Value=0;PARAM.Speedrpm_Value=30;PARAM.Testword_Value=0;
         for(int i=0;i<3;i++){PARAM.Profile_Value[i]=0;}
         CM31_M1_XCP_initialize();
+#endif
         if(extmodeInit(XCP_MODEL->extModeInfo,&rtmGetTFinal(XCP_MODEL))!=EXTMODE_SUCCESS){fatal();}
         phase=2;
         check(extmodeWaitForHostRequest(EXTMODE_WAIT_FOREVER));
@@ -101,7 +123,11 @@ int main(void)
             check(extmodeBackgroundRun());
         }
         active=false;axis_off();bsp_led_off();phase=4;
+#ifdef CM31_PROJECT
+        PROJECT_END();
+#else
         CM31_M1_XCP_terminate();
+#endif
         if(extmodeReset()!=EXTMODE_SUCCESS){fatal();}
     }
 }

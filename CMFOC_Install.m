@@ -16,5 +16,6 @@ for name=["ABZ","SMO"]
     fprintf('READY %s\n',name);
 end
 CMFOC_Select('ABZ');
+setpref('CMFOC31','root',fileparts(mfilename('fullpath')));
 fprintf('INSTALL PASS | CMFOC31 | ABZ + SMO | host only\n');
 end

@@ -1,10 +1,18 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.6
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.7
 
-**一份固件，两套独立的 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
+**独立模型开发 + 共享固件的两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.6/CMFOC_Hardware_2.0.0-beta.6.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.7/CMFOC_Hardware_2.0.0-beta.7.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
-**Beta 6 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+**Beta 7 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+
+## 新建自己的 SLX
+
+选择 **CMFOC 3.1 → 新建工程**，在单独目录指定模型名，即可生成 SLX 与 PreRUN.m。默认 Normal 仿真，双击 Fast 修改算法。支持单轴 10 / 20 kHz ADC 中断、1 kHz 面板、独立 ARM 构建和在线参数接口。[完整步骤与调参说明](docs/PROJECT.md)
+
+**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 7 未上板，原生 Monitor & Tune 和任意模型自动适配仍待开发。
+
+![独立项目](docs/Project.png)
 
 ## 板级驱动库
 
@@ -33,9 +41,9 @@ CMFOC_Install('COM10')
 1. 安装一次后进入所选例程目录。编辑同目录 PreRUN.m，按需要将 `cfg.Port = CMFOC_Port();` 改为 `cfg.Port = 'COM7';`。保留原行则跟随安装时设置的默认端口。
 2. 保存并运行脚本，工作区会出现 cfg 和 FOC。也可直接打开 SLX，模型自动读取本目录配置。脚本不会使能电机。
 3. 选择「离线仿真」后点击运行。切到「外部模式」前先按部署说明核对固件。点击工具条 PreRUN 打开的始终是当前模型的参数文件。
-4. 改串口后在停止、断开状态重新运行脚本或重开模型。修改速度 Kp、Ki 后可停机应用。修改其他控制参数需重新构建和烧录。
+4. 改串口后在停止、断开状态重新运行脚本或重开模型。修改速度 Kp、Ki 后可停机应用，或在 Mode 1 虚拟运行时保持算法不变并点击「应用参数」。修改其他控制参数需重新构建和烧录。
 
-保留完整支持包的相对目录结构。辅助脚本、缓存及日志集中在 support/ABZ 和 support/SMO。请勿把两个文件单独复制到其他目录。Simulink 可能自动生成临时恢复文件。
+以下限制仅适用于两套 Kinco 例程。保留完整支持包的相对目录结构。辅助脚本、缓存及日志集中在 support/ABZ 和 support/SMO。请勿把两个文件单独复制到其他目录。Simulink 可能自动生成临时恢复文件。
 
 ## Simulink 工具条
 
