@@ -6,7 +6,7 @@ for p=["ABZ","SMO"]
     suffix='FOC';if p=="SMO",suffix='SMO';end
     for i=1:2
         name=sprintf('CM31_M%d_%s',i,suffix);
-        d=fullfile('Examples',char(p),'build','generated',[name '_ert_rtw']);
+        d=fullfile('support',char(p),'build','generated',[name '_ert_rtw']);
         args=[args {['-I' d],fullfile(d,[name '.c'])}]; %#ok<AGROW>
     end
 end

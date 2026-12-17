@@ -2,7 +2,7 @@ function make_models(replace)
 % 可选的源码重建。普通二次开发直接修改 SLX，用 build.ps1 生成新目标。
 folder=fileparts(mfilename('fullpath'));
 model='CM31_M1_XCP';
-file=fullfile(folder,[model '.slx']);
+file=fullfile(fullfile(fileparts(fileparts(folder)),'Examples','ABZ'),[model '.slx']);
 assert(~bdIsLoaded(model) && (~isfile(file)||(nargin==1 && replace)),'先关闭并备份已编辑的 SLX。');
 new_system(model);
 set_param(model,'SystemTargetFile','ert.tlc','TargetLang','C', ...
@@ -10,7 +10,7 @@ set_param(model,'SystemTargetFile','ert.tlc','TargetLang','C', ...
    'ProdHWDeviceType','ARM Compatible->ARM Cortex-M','GenCodeOnly','on','StopTime','inf', ...
    'GenerateSampleERTMain','on','TargetOS','BareBoardExample', ...
    'ZeroInternalMemoryAtStartup','on','ZeroExternalMemoryAtStartup','on', ...
-   'PostLoadFcn','addpath(fileparts(get_param(bdroot,''FileName''))); setup31(bdroot);', ...
+   'PostLoadFcn','addpath(fileparts(fileparts(fileparts(get_param(bdroot,''FileName''))))); CMFOC_SetupModel(bdroot,fileparts(get_param(bdroot,''FileName'')));', ...
    'InitFcn','cm31_mode(''sync'')');
 set_param(model,'FixedStep','0.001','DefaultParameterBehavior','Tunable','ExtMode','on');
 c=getActiveConfigSet(model);
@@ -27,34 +27,9 @@ button(model,1325,15,'打开双环 FOC','foc',green());
 finish(model);save_system(model,file);close_system(model,0);
 end
 
-function force31(p)
-inputs(p,{'输入帧'});
-op(p,'Demux','给定分解',{'输入帧'},'Outputs','[3 1 1 1 1 1 1]');
-% u(6) 已经经过试验台限速，再由模型实现强拖加速度上限。
-op(p,'Constant','每拍增量',{},'Value','single(FOC.StartAccel*FOC.Timing.Fast)');
-op(p,'UnitDelay','上一拍转速',{},'InitialCondition','single(0)','SampleTime','0.00005');
-op(p,'Sum','递增',{'上一拍转速','每拍增量'},'Inputs','++');
-op(p,'MinMax','转速斜坡',{'给定分解/4','递增'},'Function','min','Inputs','2');
-wire(p,'转速斜坡','上一拍转速');
-op(p,'Gain','每步电角度',{'转速斜坡'},'Gain','single(2*pi*FOC.PolePairs*FOC.Timing.Fast/60)');
-op(p,'UnitDelay','角度记忆',{},'InitialCondition','single(0)','SampleTime','0.00005');
-op(p,'Sum','电角度积分',{'每步电角度','角度记忆'},'Inputs','++');
-wire(p,'电角度积分','角度记忆');
-op(p,'Sum','叠加定位角',{'给定分解/2','电角度积分'},'Inputs','++');
-op(p,'Constant','接管转速',{},'Value','single(FOC.SmoTakeover)');
-op(p,'RelationalOperator','达到切换速度',{'转速斜坡','接管转速'},'Operator','>=');
-op(p,'DataTypeConversion','闭环标志',{'达到切换速度'},'OutDataTypeStr','single');
-op(p,'Constant','强拖电流',{},'Value','single(FOC.StartA)');
-op(p,'Switch','定位或强拖',{'强拖电流','给定分解/6','给定分解/5'},'Threshold','0.5');
-op(p,'Terminator','隔离编码器',{'给定分解/3'});
-op(p,'Mux','强拖帧',{'给定分解/1','叠加定位角','闭环标志','转速斜坡','定位或强拖','给定分解/6','给定分解/7'},'Inputs','7');
-outputs(p,{'切换请求'},{'强拖帧'});
-layout(p,'I-f 强拖启动  |  20 kHz','静止时反电势很小，先用 StartA 牵引转子。积分角经观测器内的反电势阻尼修正，达到 SmoTakeover 后改用估计角。');
-end
-
 function normal_loop(m)
 folder=fileparts(mfilename('fullpath'));
-add_block('built-in/Step',[m '/给定 rpm'],'Time','1','Before','600','After','600','SampleTime','0.00005','Position',[32 260 100 300]);
+add_block('built-in/Step',[m '/给定 rpm'],'Time','1','Before','30','After','60','SampleTime','0.00005','Position',[32 260 100 300]);
 add_block('built-in/Step',[m '/负载 Nm'],'Time','2','Before','0','After','0.005','SampleTime','0.00005','Position',[32 355 100 395]);
 add_block('built-in/UnitDelay',[m '/PWM 延迟'],'InitialCondition','single([0.5 0.5 0.5])','SampleTime','0.00005','Position',[32 165 100 205]);
 p=[m '/双机等效 PMSM'];
@@ -76,17 +51,17 @@ add_line(m,'九路采样/1','双环 FOC/1','autorouting','on');
 add_block('built-in/Goto',[m '/发送'],'GotoTag','PWM','Position',[1080 138 1190 162],'ShowName','off');
 add_block('built-in/From',[m '/读取'],'GotoTag','PWM','Position',[-138 173 -28 197],'ShowName','off');
 add_line(m,'双环 FOC/1','发送/1','autorouting','on');add_line(m,'读取/1','PWM 延迟/1');
-for k=1:5
-    src={'双机等效 PMSM/2','双机等效 PMSM/3','双环 FOC/2','双环 FOC/3','双环 FOC/4'};
-    name={'轴速 rpm','ia A','Id Iq A','Iq 给定 A','SMO rpm'};
-    tags={'Rpm','Ia','IdIq','IqRef','Smo'};
-    x=[724 724 1115 1115 1115];y=[280 375 280 375 475];
+for k=1:4
+    src={'双机等效 PMSM/2','双机等效 PMSM/3','双环 FOC/2','双环 FOC/3'};
+    name={'轴速 rpm','ia A','Id Iq A','Iq 给定 A'};
+    tags={'Rpm','Ia','IdIq','IqRef'};
+    x=[724 724 1115 1115];y=[280 375 280 375];
     add_block('built-in/Scope',[m '/' name{k}],'Position',[x(k) y(k)-18 x(k)+42 y(k)+18]);
     l=add_line(m,src{k},[name{k} '/1'],'autorouting','on');
     set_param(l,'Name',tags{k});set_param(get_param(l,'SrcPortHandle'),'DataLogging','on');
 end
 a=Simulink.Annotation(m,'CMFOC 3.1   |   Kinco 200 W 对拖等效对象   ·   Normal 离线仿真');a.FontSize=16;a.Position=[-120 10];
-a=Simulink.Annotation(m,'强拖启动至 155 rpm，SMO 接管后升至 600 rpm，2 s 加载 0.005 N·m。绿色子系统同时用于固件生成。');a.FontSize=11;a.Position=[-120 69];
+a=Simulink.Annotation(m,'初始 30 rpm，1 s 切换到 60 rpm，2 s 加载 0.005 N·m。绿色子系统同时用于固件生成。');a.FontSize=11;a.Position=[-120 69];
 button(m,955,15,'切至外部模式','external',blue());
 finish(m);
 end
@@ -100,37 +75,13 @@ a.FixedWidth='on';a.FixedHeight='on';a.Position=[x y x+222 y+32];
 end
 
 function foc(m)
-note(m,25,8,'M1   |   SMO 无感双环 FOC    ·    ADC 20 kHz    ·    调速 1 kHz',16);
-note(m,25,57,'向下查看强拖与 SMO。电角度 rad，电流 A，母线 V，转速 rpm。M1 反馈不使用编码器。',11);
+note(m,25,8,'M1   |   ABZ 增量编码器双环 FOC    ·    ADC 20 kHz    ·    调速 1 kHz',16);
+note(m,25,57,'所有角度均为电角度 rad。电流 A，母线 V，转速 rpm。电角零点由每轮定位获得，编码器为 10000 计数/转。',11);
 tags={'Iabc','Vbus','Theta','Rpm','Target','IdRef','Closed','Run'};
 op(m,'Inport','Signals',{},'SampleTime','0.00005','PortDimensions','9','OutDataTypeStr','single','Position',[42 285 72 305]);
-wire(m,'Signals',tagBlock(m,'ADC',true,88,295));
-set_param([m '/Signals'],'Position',[-55 76 -25 96]);
-set_param([m '/发送 ADC'],'Position',[-15 75 65 97]);
-src=tagBlock(m,'ADC',false,25,948);
-r='强拖启动';
-sub(m,r,{src},@force31);
-set_param([m '/' r],'Position',[155 921 256 975]);
-
-d=tagBlock(m,'Duty',false,25,1013);
-op(m,'UnitDelay','电压延迟',{d},'InitialCondition','single([0.5 0.5 0.5])','SampleTime','0.00005','Position',[163 994 220 1032]);
-name='滑模观测器与锁相环';
-p=[m '/' name];
-add_block('simulink/User-Defined Functions/MATLAB Function',p,'Position',[300 918 540 1038],'BackgroundColor','lightBlue');
-c=find(sfroot,'-isa','Stateflow.EMChart','Path',p);
-c.Script=fileread(fullfile(fileparts(mfilename('fullpath')),'smo31.m'));
-a=find(c,'-isa','Stateflow.Data','Name','FOC');a.Scope='Parameter';
-add_line(m,[r '/1'],[name '/1'],'autorouting','on');
-add_line(m,'电压延迟/1',[name '/2'],'autorouting','on');
-op(m,'Reshape','控制采样',{name},'OutputDimensionality','1-D array','Position',[590 933 640 973]);
-wire(m,'控制采样',tagBlock(m,'SMO',true,680,953));
-op(m,'Outport','Estimate',{},'Position',[680 1003 710 1023]);
-add_line(m,[name '/2'],'Estimate/1','autorouting','on');
-
-note(m,25,880,'SMO  |  电流与上周期占空比 → 反电势 → PLL → 电角度、机械速度。低速以旋转磁场启动。',12);
 load_system('CMFOC31_lib');
 add_block('CMFOC31_lib/Fast inputs',[m '/测量与给定'],'Position',[95 115 185 475]);
-wire(m,tagBlock(m,'SMO',false,-34,295),'测量与给定');
+wire(m,'Signals','测量与给定');
 ports=get_param([m '/测量与给定'],'PortHandles');
 for i=1:8
  pos=get_param(ports.Outport(i),'Position');
@@ -144,7 +95,6 @@ panel(m,'Controller 双轴电流调节',22,565,{'IdRef','IqRef','IdIq','Run'},{'
 panel(m,'逆 Park 变换',510,565,{'Vdq','Trig'},{'Vab'},@(p) rotation(p,true),green());
 panel(m,'电压归一化与 SVPWM',998,565,{'Vab','Vbus'},{'Duty'},@pwm31,orange());
 receivePorts(m,{'Duty','IdIq','IqRef'},{'DutyABC','CurrentDQ','IqRefA'},116,735);
-set_param([m '/Estimate'],'Port','4');
 note(m,510,759,'阅读顺序：采样 → Clarke → Park → 电流 PI → 逆 Park → SVPWM。',11);
 note(m,510,808,'先看外环如何给出 Iq，再看内环如何让实测电流跟随。每 20 个电流周期更新一次速度环。',11);
 end

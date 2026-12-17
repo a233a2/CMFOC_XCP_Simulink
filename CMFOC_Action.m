@@ -8,7 +8,11 @@ switch action
     case 'Library'
         open_system(fullfile(root,'CMFOC31_lib.slx'));return
     case 'Config'
-        edit(fullfile(root,'PreRUN.m'));return
+        assert(bdIsLoaded(m),'请先打开 ABZ 或 SMO 例程。');
+        folder=fileparts(get_param(m,'FileName'));
+        [~,name]=fileparts(folder);
+        assert(strcmpi(folder,fullfile(root,'Examples',name)));
+        edit(fullfile(folder,'PreRUN.m'));return
     case 'Check'
         CMFOC_Status;return
     case {'Normal','External','Build','Deploy'}

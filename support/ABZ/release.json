@@ -1,6 +1,6 @@
 {
-  "tag": "CMFOC_Hardware_V2.0.0-beta.3",
-  "elf": "e5f805915624c1c47e7305bfa1e243bdd616504ce2df9f12fdef9c4f94d42ea9",
+  "tag": "CMFOC_Hardware_V2.0.0-beta.4",
+  "elf": "a6ef4baf3f48daee67ec1ca8ae7646912d715d78634c7261d63039bdac69f278",
   "hex": "54d7ba9931f77043b8bcc5951902a01e12cacdfb2ea1f50232ccc153417aecbe",
   "checksum": [
     1000947135,
@@ -8,6 +8,6 @@
     2415818905,
     1541050268
   ],
-  "slx": "8d6c44c4f51dd5c16c86453537fb8a993e757151f92d9713e2bf078279063f32",
+  "slx": "c416b923184257462151028100193f26aa6c6cc0eecb6a1e2d79c40e83a95592",
   "library": "4e9fb893ca7f2f428336600a7f7bdff6aa2d2abb5b1314d32b291b946025a299"
 }

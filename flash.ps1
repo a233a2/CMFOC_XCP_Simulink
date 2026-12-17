@@ -4,13 +4,13 @@ $ErrorActionPreference='Stop'
 $exe=Join-Path $OpenOcdRoot 'bin/openocd.exe'
 $opts=@('-s',(Join-Path $OpenOcdRoot 'openocd/scripts'),'-f','interface/cmsis-dap.cfg','-f',"$PSScriptRoot/tools/gd32f527rm.cfg",'-c','gdb port disabled','-c','telnet port disabled','-c','tcl port disabled')
 if($ProbeOnly){$opts+=@('-c','reset_config none connect_deassert_srst','-c','init','-c','targets')}else{
- $dir="$PSScriptRoot/Examples/$Example"
+ $dir="$PSScriptRoot/support/$Example"
  $fw="$PSScriptRoot/build/firmware"
  $manifest=if(Test-Path "$fw/$Example.json"){"$fw/$Example.json"}else{"$dir/release.json"}
  $kit=Get-Content $manifest -Raw | ConvertFrom-Json
  if((Get-FileHash "$PSScriptRoot/CMFOC31_lib.slx").Hash -ne $kit.library){throw 'Unexpected hardware library'}
 foreach($ext in 'hex','elf','slx'){
-    $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
+    $file=if($ext -eq 'slx'){"$PSScriptRoot/Examples/$Example/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
     if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Mismatched $ext, flash cancelled"}
  }
  Write-Host "Target: CMFOC3.1 | $Example | $($kit.tag)"

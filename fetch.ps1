@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 $repo='https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download'
 foreach($name in 'ABZ','SMO'){
     if($Example -ne 'Both' -and $name -ne $Example){continue}
-    $dir=Join-Path $PSScriptRoot "Examples/$name"
+    $dir=Join-Path $PSScriptRoot "support/$name"
     $kit=Get-Content "$dir/release.json" -Raw | ConvertFrom-Json
     $fw=Join-Path $PSScriptRoot 'build/firmware'
     if(Test-Path "$fw/$name.json"){throw "Local build present in $fw. Use a new folder."}

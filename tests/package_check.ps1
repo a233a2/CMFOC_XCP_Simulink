@@ -4,9 +4,11 @@ $dir=Join-Path $PSScriptRoot "../build/check-$([guid]::NewGuid())"
 Expand-Archive -LiteralPath $Archive -DestinationPath $dir
 foreach($p in 'ABZ','SMO'){
     $folder=Join-Path $dir "Examples/$p"
+    $names=@(Get-ChildItem -LiteralPath $folder -Force | Sort-Object Name | ForEach-Object Name)
+    if(($names -join ',') -ne 'CM31_M1_XCP.slx,PreRUN.m'){throw "Unexpected files in $folder"}
     & "$dir/deploy.ps1" -Example $p
     if(Test-Path "$dir/build/firmware/$p.json"){throw 'Unexpected local metadata'}
-    if(Test-Path "$folder/build/generated"){throw 'Unexpected cache'}
+    if(Test-Path "$dir/support/$p/build/generated"){throw 'Unexpected cache'}
 }
 if(Test-Path "$dir/local"){throw 'Port leaked'}
 # Corrupt only a disposable extracted copy. No target commands.

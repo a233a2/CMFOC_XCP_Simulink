@@ -1,8 +1,8 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.3
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.4
 
-**一份固件，一个 PreRUN，两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
+**一份固件，两套独立的 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.3/CMFOC_Hardware_2.0.0-beta.3.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.4/CMFOC_Hardware_2.0.0-beta.4.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
 ## 1　安装一次
 
@@ -14,6 +14,20 @@ CMFOC_Install('COM10')
 ```
 
 填 CH343 对应端口。也可不接板直接运行 `CMFOC_Install`，默认 COM10。出现 `INSTALL PASS` 后两套例程已配置。安装器不打开串口、烧录或使能电机。移动目录或更换电脑后重新安装。GitHub 的 Source code.zip 不含预编译附件，源码用户先运行 PowerShell 7 的 `./fetch.ps1`。
+
+## 2　日常只用两个文件
+
+| 例程 | 参数脚本 | 模型 |
+|---|---|---|
+| 有感 | [ABZ / PreRUN.m](Examples/ABZ/PreRUN.m) | [ABZ / CM31_M1_XCP.slx](Examples/ABZ/CM31_M1_XCP.slx) |
+| 无感 | [SMO / PreRUN.m](Examples/SMO/PreRUN.m) | [SMO / CM31_M1_XCP.slx](Examples/SMO/CM31_M1_XCP.slx) |
+
+1. 安装一次后进入所选例程目录。编辑同目录 PreRUN.m，按需要将 `cfg.Port = CMFOC_Port();` 改为 `cfg.Port = 'COM7';`。保留原行则跟随安装时设置的默认端口。
+2. 保存并运行脚本，工作区会出现 cfg 和 FOC。也可直接打开 SLX，模型自动读取本目录配置。脚本不会使能电机。
+3. 选择「离线仿真」后点击运行。切到「外部模式」前先按部署说明核对固件。点击工具条 PreRUN 打开的始终是当前模型的参数文件。
+4. 改串口后在停止、断开状态重新运行脚本或重开模型。修改速度 Kp、Ki 后可停机应用。修改其他控制参数需重新构建和烧录。
+
+保留完整支持包的相对目录结构。辅助脚本、缓存及日志集中在 support/ABZ 和 support/SMO。请勿把两个文件单独复制到其他目录。Simulink 可能自动生成临时恢复文件。
 
 ## Simulink 工具条
 
@@ -27,7 +41,7 @@ CMFOC_Install('COM10')
 
 只运行预编译例程时无需点击构建。修改算法后保存、停机并断开，选择构建固件。首次使用选择包含 bin 的 Arm GCC 根目录。下载还需要 OpenOCD。详情见[部署流程](docs/DEPLOY.md)。
 
-## 2　选择例程
+## 开发者命令
 
 以后只需将 MATLAB 当前目录切换到支持包根目录。下列命令按需单独执行。
 
@@ -47,7 +61,7 @@ CMFOC_Install('COM10')
 
 ## 3　连接真实主板
 
-首次升级到 Beta 3 需要写入新版固件。**ABZ 和 SMO 共用同一组 HEX / ELF**，日常切换只需停车、断开、关闭原模型，再打开另一套。不要保存临时的外部模式命令值，保存 SLX 会改变文件摘要。
+首次部署请核对板上程序与本版 HEX。**ABZ 和 SMO 共用同一组 HEX / ELF**，日常切换只需停车、断开、关闭原模型，再打开另一套。不要保存临时的外部模式命令值，保存 SLX 会改变文件摘要。
 
 1. 按[部署步骤](docs/DEPLOY.md)校验并烧录一次。请使用本版配套 HEX 和 ELF。
 2. 两轴停稳、确保能独立断电，关闭模型，运行 `CMFOC_Verify` 验证两套例程的静止采集和虚拟电机。此命令需要实板，仅请求 Mode 0 和 1。

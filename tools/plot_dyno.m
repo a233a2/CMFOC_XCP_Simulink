@@ -1,8 +1,8 @@
 function stats=plot_dyno(csv,png)
 % 仅分析已采集的实机 CSV，不连接串口。所有曲线保留 XCP 原始 上传样点。
 root=fileparts(fileparts(mfilename('fullpath')));
-if nargin<1,csv=fullfile(root,'Examples',getappdata(0,'CMFOC31Example'),'build','dyno.csv');end
-if nargin<2,png=fullfile(root,'Examples',getappdata(0,'CMFOC31Example'),'build','dyno.png');end
+if nargin<1,csv=fullfile(root,'support',getappdata(0,'CMFOC31Example'),'build','dyno.csv');end
+if nargin<2,png=fullfile(root,'support',getappdata(0,'CMFOC31Example'),'build','dyno.png');end
 a=readtable(csv);
 assert(all(a.Errors==0 & a.Fault==0) && a.Pwm(end)==0);
 b=a(a.Mode==5 & a.State==8 & a.Pwm==3,:);

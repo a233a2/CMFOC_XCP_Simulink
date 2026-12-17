@@ -20,12 +20,15 @@ if bdIsLoaded(m)
     end
 end
 for item=["ABZ","SMO"]
-    old=fullfile(root,'Examples',char(item));
-    if ~strcmpi(old,folder)&&any(strcmpi(strsplit(path,pathsep),old)),rmpath(old);end
+    old=fullfile(root,'support',char(item));
+    if ~strcmpi(char(item),profile)&&any(strcmpi(strsplit(path,pathsep),old)),rmpath(old);end
 end
-addpath(root,folder,fullfile(root,'tools'),'-begin');
-assert(strcmpi(which('PreRUN'),fullfile(root,'PreRUN.m')) && ...
-    strcmpi(which('validate_link'),fullfile(folder,'validate_link.m')), ...
+if ~loading && any(strcmpi(pwd,{fullfile(root,'Examples','ABZ'),fullfile(root,'Examples','SMO')})) && ~strcmpi(pwd,folder)
+    cd(folder);
+end
+helpers=fullfile(root,'support',profile);
+addpath(root,helpers,fullfile(root,'tools'),'-begin');
+assert(strcmpi(which('validate_link'),fullfile(helpers,'validate_link.m')), ...
     '路径冲突。请将当前文件夹切换到支持包根目录，关闭同名旧工程。');
 if loading
     c=slLoadedToolstripComponents;
@@ -35,8 +38,9 @@ if loading
 end
 setappdata(0,'CMFOC31Example',profile);
 if ~loading
-    clear setup31 validate_link validate_normal generate_code cm31_mode validate_fast
-    cfg=PreRUN;
+    clear check_speed_steps make_models validate_link validate_normal generate_code cm31_mode validate_fast
+    cfg=CMFOC_Config(profile);
+    assignin('base','FOC',rmfield(cfg,'Port'));
     fprintf('CMFOC31 | %s | %s | %d baud\n',profile,cfg.Port,cfg.Baud);
 end
 end

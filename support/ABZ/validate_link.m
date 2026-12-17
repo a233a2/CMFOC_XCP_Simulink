@@ -23,13 +23,13 @@ if strcmp(test,'trial'),label=sprintf('trial_%d',target);end
 % 仅允许完整的试转命令，避免缩写造成误操作。
 m='CM31_M1_XCP';folder=fileparts(mfilename('fullpath'));
 assert(~bdIsLoaded(m),'请先保存并关闭 XCP 模型。');
-CMFOC_Check(folder,true);
-cfg=PreRUN;
+CMFOC_Check(fullfile(fileparts(fileparts(folder)),'Examples','ABZ'),true);
+cfg=CMFOC_Config('ABZ');
 assert(isfile(fullfile(folder,'build','generated',[m '_ert_rtw'],'buildInfo.mat')), ...
     '首次使用或工程已迁移，请先在 MATLAB 执行 generate_code 生成本机 XCP 信息。');
 assert(isfile(fullfile(fileparts(fileparts(folder)),'build','firmware',[m '.elf'])),'缺少配套的 XCP ELF，请查看 docs/DEPLOY.md。');
 assert(any(strcmpi(serialportlist('available'),cfg.Port)),'串口不存在或被其他进程占用');
-open_system(fullfile(folder,[m '.slx']));
+open_system(fullfile(fullfile(fileparts(fileparts(folder)),'Examples','ABZ'),[m '.slx']));
 cleanup=onCleanup(@() close_test(m));
 args=get_param(m,'ExtModeMexArgs');
 set_param(m,'ExtModeMexArgs',['1' args(2:end)]);

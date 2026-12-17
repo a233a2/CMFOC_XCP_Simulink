@@ -6,7 +6,9 @@
 
 MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，进入相应模型时注册 CMFOC31，分别运行离线验证、生成 ERT 主机文件及校验结构。每个例程独立拥有 build、缓存和日志。默认激活 ABZ。只有 COM 设置写入本包 local 目录，不修改 startup.m 或全局 pathdef。打开例程会更改 Simulink 本次会话的生成目录。退出前可运行 `CMFOC_Uninstall` 移除本包的会话路径，不删除其他项目共享的目标注册。重启 MATLAB 可恢复原会话外的文件生成设置。
 
-在 MATLAB 根目录运行 `cfg = PreRUN('SMO')` 查看指定参数。运行 `CMFOC_Select('ABZ')` 会选择有感例程并加载 FOC，`cfg = PreRUN` 使用当前选择。端口号只在主机生效。PowerShell 与 MATLAB 当前目录都设为此支持包根目录。
+安装完成后进入 Examples/ABZ 或 Examples/SMO，在 MATLAB 运行同目录 PreRUN.m，或直接打开 SLX。脚本是独立参数表，工作区 FOC 用于仿真，cfg 还包括串口。手动运行前停止并断开，切换例程先关闭旧模型。开发者可从包根目录运行 `cfg = CMFOC_Config('SMO')` 单独查看配置。旧版根目录 PreRUN.m 已移除。
+
+两份配置的串口号可独立设置。双算法固件共用波特率、编码器计数和极对数，构建时检查三项一致性。其余电机与控制参数分别读取。仍只验证了 Kinco 示例的离线流程。自定义电机需核实采样、保护和控制器参数。下述 PowerShell 和自动测试命令在包根目录执行。
 
 ## 断电接线与烧录
 
@@ -33,7 +35,7 @@ validate_link('idle')
 validate_link('virtual')
 ```
 
-无感例程第一行改为 SMO。也可单独运行 `CMFOC_Verify` 自动执行 ABZ、SMO、ABZ 三轮静止与虚拟检查，每轮结束后都会断开。两项都应保持两路 Pwm 为零，Fault 与 Errors 为零。先核实母线、轴速、PASS 和连接关闭。若校验失败，先核对板上固件、当前例程、端口及其他工程同名路径。不要绕过校验。日志位于 Examples/所选例程/build。同名文件会被覆盖。
+无感例程第一行改为 SMO。也可单独运行 `CMFOC_Verify` 自动执行 ABZ、SMO、ABZ 三轮静止与虚拟检查，每轮结束后都会断开。两项都应保持两路 Pwm 为零，Fault 与 Errors 为零。先核实母线、轴速、PASS 和连接关闭。若校验失败，先核对板上固件、当前例程、端口及其他工程同名路径。不要绕过校验。日志位于 support/所选例程/build。同名文件会被覆盖。
 
 ## 手动使用外部模式
 

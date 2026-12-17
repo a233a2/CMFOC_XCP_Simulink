@@ -10,24 +10,25 @@ try {
  $objcopy=Join-Path $bin 'arm-none-eabi-objcopy.exe'
  if (!(Test-Path $cc)){throw "Cannot find $cc"}
  $Example=$Example.ToUpperInvariant()
- $modelDir="Examples/ABZ"
+ $modelDir="support/ABZ"
  $out="build/firmware"
  New-Item -ItemType Directory -Force "$out/obj" | Out-Null
  if (!$ReuseCode) {
     & $Matlab -wait -logfile "$out/generate.log" -batch "CMFOC_Select('ABZ');generate_code;CMFOC_Select('SMO');generate_code"
     if ($LASTEXITCODE){throw 'ERT failed'}
  }
- $cfg=Get-Content Examples/SMO/build/config.json -Raw | ConvertFrom-Json
+ $abz=Get-Content support/ABZ/build/config.json -Raw | ConvertFrom-Json
+ $cfg=Get-Content support/SMO/build/config.json -Raw | ConvertFrom-Json
  $top=Get-Content $modelDir/build/CM31_M1_XCP.json -Raw | ConvertFrom-Json
  $foc=Get-Content $modelDir/build/CM31_M1_FOC.json -Raw | ConvertFrom-Json
  $m2=Get-Content $modelDir/build/CM31_M2_FOC.json -Raw | ConvertFrom-Json
- $s1=Get-Content Examples/SMO/build/CM31_M1_SMO.json -Raw | ConvertFrom-Json
- $s2=Get-Content Examples/SMO/build/CM31_M2_SMO.json -Raw | ConvertFrom-Json
+ $s1=Get-Content support/SMO/build/CM31_M1_SMO.json -Raw | ConvertFrom-Json
+ $s2=Get-Content support/SMO/build/CM31_M2_SMO.json -Raw | ConvertFrom-Json
  foreach($variant in 'ABZ','SMO'){
- $modelDir="Examples/$variant"
+ $modelDir="support/$variant"
  $suffix=if($variant -eq 'SMO'){'SMO'}else{'FOC'}
  foreach ($name in "CM31_M1_$suffix","CM31_M2_$suffix",'CM31_M1_XCP'){
-   foreach ($file in "$modelDir/CM31_M1_XCP.slx",'PreRUN.m',"$modelDir/setup31.m","$modelDir/cm31_mode.m","$modelDir/generate_code.m",'CMFOC_SetupModel.m','CMFOC_Gains.m','CMFOC31_lib.slx' ){
+   foreach ($file in "Examples/$variant/CM31_M1_XCP.slx","Examples/$variant/PreRUN.m",'CMFOC_Config.m',"$modelDir/cm31_mode.m","$modelDir/generate_code.m",'CMFOC_SetupModel.m','CMFOC_Gains.m','CMFOC31_lib.slx' ){
       if ((Get-Item $file).LastWriteTimeUtc -gt (Get-Item "$modelDir/build/$name.json").LastWriteTimeUtc){throw 'Regenerate code after model or configuration changes'}
    }
  }
@@ -38,18 +39,26 @@ try {
  if($variant -eq 'ABZ'){$checksum=$current}
  elseif(($checksum -join ',') -ne ($current -join ',')){throw 'Incompatible XCP models'}
  }
- $modelDir='Examples/ABZ'
+ $modelDir='support/ABZ'
  if ($top.release -ne '2024b' -or $foc.release -ne '2024b'){throw 'Use MATLAB R2024b'}
  $hdr=foreach($key in 'Baud','CPR','PolePairs','Rs','Ld','Lq','Flux','Inertia','Drag','AlignA','TripA','DynoTripA','BrakeTripA','BrakeMaxA','BrakeSlew','FastTripA','FastBrakeTripA','FastBrakeA','FastSlew','MaxRpm','TrialMs'){
     $val=([double]$cfg.$key).ToString('G12',[Globalization.CultureInfo]::InvariantCulture)
-    "#define CM31_$($key.ToUpperInvariant()) ($val)"
+    $other=([double]$abz.$key).ToString('G12',[Globalization.CultureInfo]::InvariantCulture)
+    if($val -eq $other){
+       "#define CM31_$($key.ToUpperInvariant()) ($val)"
+    }elseif($key -in 'Baud','CPR','PolePairs'){
+       throw "Both PreRUN files must agree on hardware field $key"
+    }else{
+       # axis.c consumes these only after selecting the active controller.
+       "#define CM31_$($key.ToUpperInvariant()) (use_smo ? ($val) : ($other))"
+    }
  }
 
  $hdr+="#define CM31_SMOTAKEOVER ($(([double]$cfg.SmoTakeover).ToString('G12',[Globalization.CultureInfo]::InvariantCulture)))"
 
  $hdr | Set-Content "$out/cm31_config.h" -Encoding ascii
  $includes=@('firmware','firmware/bsp','firmware/Drivers/CMSIS/Include','firmware/Drivers/CMSIS/GD32F527/Include','firmware/Drivers/GD32F527/Include',$out,"$modelDir/build/generated/CM31_M2_FOC_ert_rtw")
- $includes+=@('Examples/SMO/build/generated/CM31_M1_SMO_ert_rtw','Examples/SMO/build/generated/CM31_M2_SMO_ert_rtw')
+ $includes+=@('support/SMO/build/generated/CM31_M1_SMO_ert_rtw','support/SMO/build/generated/CM31_M2_SMO_ert_rtw')
  $flags=@('-mcpu=cortex-m33','-mthumb','-mfpu=fpv5-sp-d16','-mfloat-abi=hard')
  $base=$flags+@('-O2','-fno-math-errno','-gdwarf-4','-ffunction-sections','-fdata-sections','-DGD32F527','-DHXTAL_VALUE=8000000U','-DCMFOC3_CLOCK_192M','-DCMFOC_HW_REV_31','-DCMFOC3_SENSORLESS_MODEL','-DCMFOC3_KINCO','-DXCP_CUSTOM_PLATFORM','-DEXTMODE_DISABLE_ARGS_PROCESSING','-DEXTMODE_DISABLEPRINTF','-DON_TARGET_WAIT_FOR_START=1','-DXCP_SERIAL_HEADER_FORMAT=4','-DXCP_SERIAL_TAIL_FORMAT=2')
  $base+=@($includes | ForEach-Object {"-I$_"})
@@ -87,10 +96,10 @@ try {
  & $objcopy -O ihex $elf "$out/CM31_M1_XCP.hex"
  if($LASTEXITCODE){throw 'objcopy error'}
  foreach($variant in 'ABZ','SMO'){
-    $modelDir="Examples/$variant"
+    $modelDir="support/$variant"
     $kit=@{tag="LOCAL-DUAL";checksum=$checksum;
        library=(Get-FileHash CMFOC31_lib.slx).Hash.ToLowerInvariant()
-       slx=(Get-FileHash "$modelDir/CM31_M1_XCP.slx").Hash.ToLowerInvariant()
+       slx=(Get-FileHash "Examples/$variant/CM31_M1_XCP.slx").Hash.ToLowerInvariant()
        hex=(Get-FileHash "$out/CM31_M1_XCP.hex").Hash.ToLowerInvariant()
        elf=(Get-FileHash $elf).Hash.ToLowerInvariant()
        config=(Get-FileHash "$modelDir/build/config.json").Hash.ToLowerInvariant()}

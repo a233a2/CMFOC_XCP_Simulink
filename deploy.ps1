@@ -12,7 +12,7 @@ $Example=$Example.ToUpperInvariant()
 if($Build){
     & "$PSScriptRoot/build.ps1" -Example $Example -Matlab $Matlab -GccRoot $GccRoot
 }
-$dir=Join-Path $PSScriptRoot "Examples/$Example"
+$dir=Join-Path $PSScriptRoot "support/$Example"
 $fw=Join-Path $PSScriptRoot 'build/firmware'
 $local=Test-Path "$fw/$Example.json"
 $manifest=if($local){"$fw/$Example.json"}else{"$dir/release.json"}
@@ -21,7 +21,7 @@ if($local -and $kit.tag -ne "LOCAL-DUAL"){throw 'Local build profile mismatch'}
 if($local -and (Get-FileHash "$dir/build/config.json").Hash -ne $kit.config){throw 'Rebuild local firmware'}
 if((Get-FileHash "$PSScriptRoot/CMFOC31_lib.slx").Hash -ne $kit.library){throw 'Unexpected hardware library'}
 foreach($ext in 'hex','elf','slx'){
-    $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
+    $file=if($ext -eq 'slx'){"$PSScriptRoot/Examples/$Example/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
     if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Unexpected $ext. Stopping before hardware access."}
 }
 Write-Host "CHECK PASS | $Example | $($kit.tag) | $($kit.hex)"

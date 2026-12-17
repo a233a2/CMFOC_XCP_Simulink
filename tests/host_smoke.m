@@ -12,7 +12,7 @@ for name=["ABZ","SMO","ABZ"]
     assert(strcmp(get_param(m,'ExtModeConnected'),'off'));
     assert(strcmp(get_param(m,'SimulationStatus'),'stopped'));
     assert(strcmp(get_param([m '/Profile'],'Value'),'[0 0 0]'));
-    cfg=PreRUN;
+    cfg=CMFOC_Config(name);
     assert(isfield(cfg,'IfDamp')==(name=="SMO"));
     for block=["Mode","Load A","Lease"]
         assert(str2double(get_param([m '/' char(block)],'Value'))==0);

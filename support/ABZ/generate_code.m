@@ -1,10 +1,10 @@
 function generate_code
 folder=fileparts(mfilename('fullpath'));
-cfg=PreRUN;
-top='CM31_M1_XCP'; ctrl='CM31_M1_SMO';
-loadCtrl='CM31_M2_SMO';
+cfg=CMFOC_Config('ABZ');
+top='CM31_M1_XCP'; ctrl='CM31_M1_FOC';
+loadCtrl='CM31_M2_FOC';
 assert(~bdIsLoaded(loadCtrl) && ~bdIsLoaded(top) && ~bdIsLoaded(ctrl),'请先保存并关闭 CM31 模型。');
-load_system(fullfile(folder,[top '.slx']));
+load_system(fullfile(fullfile(fileparts(fileparts(folder)),'Examples','ABZ'),[top '.slx']));
 cleanup=onCleanup(@() close_build(top,ctrl));
 % ERT 独立生成两个调度入口。控制器仅从本文件的子系统提取，不读取其他 SLX。
 set_param(top,'InitFcn','','SimulationMode','normal','GenCodeOnly','on');
@@ -25,16 +25,6 @@ if ~strcmp(ctrl,loadCtrl)
     CMFOC_Gains(ctrl,cfg);
 end
 if strcmp(ctrl,loadCtrl)
-    % M2 保留 ABZ 电流控制，移除 M1 专用启动和观测器。
-    for part={'发送 ADC','读取 ADC','强拖启动','读取 Duty','电压延迟','滑模观测器与锁相环','控制采样','发送 SMO','读取 SMO','Estimate'}
-        b=[ctrl '/' part{1}];
-        h=get_param(b,'PortHandles');
-        for port=[h.Inport h.Outport]
-            ln=get_param(port,'Line');if ln~=-1,delete_line(ln);end
-        end
-        delete_block(b);
-    end
-    add_line(ctrl,'Signals/1','测量与给定/1');
     % M2 与 M1 共用双轴电流环。第六路改为带符号的 Iq 指令，不使用速度调节器。
     p=[ctrl '/速度控制环路'];
     % 保留外部端口及其连线，避免重建 Inport 时丢失输入。
@@ -53,13 +43,13 @@ if strcmp(ctrl,loadCtrl)
     assert(all(get_param(h.Inport(1),'Line')~=-1) && get_param(h.Outport,'Line')~=-1);
 end
 end
-for model={'CM31_M1_SMO',loadCtrl,top}
+for model={'CM31_M1_FOC',loadCtrl,top}
     m=model{1};
     slbuild(m);
     path=fullfile(folder,'build','generated',[m '_ert_rtw']);
     if strcmp(m,loadCtrl)
         srcText=fileread(fullfile(path,[m '.c']));
-        assert(contains(srcText,'CM31_M2_SMO_U.Signals[5]'),'M2 转矩给定未生成');
+        assert(contains(srcText,'CM31_M2_FOC_U.Signals[5]'),'M2 转矩给定未生成');
     end
     info=load(fullfile(path,'buildInfo.mat'),'buildInfo').buildInfo;
     src=replace(string(info.getSourceFiles(true,true)),'$(START_DIR)',fileparts(path));

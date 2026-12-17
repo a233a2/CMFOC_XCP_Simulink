@@ -1,5 +1,5 @@
 # Package a clean commit plus the original, pinned board binaries only.
-param([string]$Version='2.0.0-beta.3')
+param([string]$Version='2.0.0-beta.4')
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^[0-9][0-9a-zA-Z.-]+$'){throw 'Bad version'}
 Push-Location $PSScriptRoot
@@ -9,7 +9,7 @@ try {
     if(Test-Path -LiteralPath $file){throw "File exists: $file"}
     $files=@()
     foreach($p in 'ABZ','SMO'){
-        $dir="Examples/$p"
+        $dir="support/$p"
         $kit=git show "HEAD:$dir/release.json" | Out-String | ConvertFrom-Json
         foreach($ext in 'elf','hex'){
             $rel="build/firmware/CM31_M1_XCP.$ext"

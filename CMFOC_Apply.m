@@ -10,7 +10,7 @@ for key={'Mode','Lease','Load A'}
     assert(str2double(get_param([m '/' key{1}],'Value'))==0,'请先停机并清零模式、心跳和负载。');
 end
 CMFOC_Check(folder,true);
-cfg=PreRUN(name);
+cfg=CMFOC_Config(name);
 request=single([1+strcmp(name,'SMO') cfg.Speed.Kp cfg.Speed.Ki]);
 block=[m '/Profile'];
 set_param(block,'Value','[0 0 0]');

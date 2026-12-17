@@ -1,8 +1,8 @@
 function plot_bench(csv,png)
 % 只读取 validate_link 保存的 CSV。时间零点是实机 PWM 首次有效。
 root=fileparts(fileparts(mfilename('fullpath')));
-if nargin<1,csv=fullfile(root,'Examples',getappdata(0,'CMFOC31Example'),'build','trial_30.csv');end
-if nargin<2,png=fullfile(root,'Examples',getappdata(0,'CMFOC31Example'),'build','bench.png');end
+if nargin<1,csv=fullfile(root,'support',getappdata(0,'CMFOC31Example'),'build','trial_30.csv');end
+if nargin<2,png=fullfile(root,'support',getappdata(0,'CMFOC31Example'),'build','bench.png');end
 a=readtable(csv);
 start=find(a.Pwm==1,1);
 t=a.Time_s-a.Time_s(start);
