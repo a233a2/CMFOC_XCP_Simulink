@@ -1,0 +1,33 @@
+function CMFOC_Check(folder,generated)
+% 发布固件校验。代码重建后使用单独的本地凭据。
+m='CM31_M1_XCP';
+local=fullfile(folder,'build','firmware','local.json');
+if isfile(local)
+    kit=jsondecode(fileread(local));
+    cfgFile=fullfile(folder,'build','config.json');
+    assert(strcmp(CMFOC_Hash(cfgFile),kit.config),'生成参数与本地固件不同。请完整构建。');
+else
+    kit=jsondecode(fileread(fullfile(folder,'release.json')));
+    cfgFile=fullfile(folder,'defaults.json');
+end
+for key=["elf","hex","slx"]
+    f=fullfile(folder,'build','firmware',[m '.' char(key)]);
+    if key=="slx",f=fullfile(folder,[m '.slx']);end
+    assert(isfile(f),'缺少 %s。请使用完整硬件包或运行 fetch.ps1。',f);
+    assert(strcmp(CMFOC_Hash(f),kit.(key)),'文件与发布版本不匹配 %s。',f);
+end
+[~,profile]=fileparts(folder);
+cfg=PreRUN(profile);
+prev=jsondecode(fileread(cfgFile));
+assert(isequaln(rmfield(cfg,'Port'),rmfield(prev,'Port')), ...
+    '参数已变化，不能沿用预编译固件，请完整构建。');
+if generated
+    p=fullfile(folder,'build','generated',[m '_ert_rtw']);
+    assert(isfile(fullfile(p,'buildInfo.mat')),'请先运行 CMFOC_Install。');
+    src=fileread(fullfile(p,[m '.c']));
+    for i=0:3
+        z=regexp(src,sprintf('Sizes\\.checksums\\[%d\\]\\s*=\\s*\\((\\d+)U\\)',i),'tokens','once');
+        assert(~isempty(z)&&str2double(z{1})==kit.checksum(i+1),'模型结构校验失败。');
+    end
+end
+end

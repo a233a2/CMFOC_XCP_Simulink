@@ -1,0 +1,19 @@
+function CMFOC_Install(port)
+% 一次配置两个例程并生成主机信息，无设备访问。
+assert(ispc&&strcmp(version('-release'),'2024b'),'请使用 Windows MATLAB R2024b。');
+assert(~bdIsLoaded('CM31_M1_XCP'),'请先关闭模型。');
+for feature=["Simulink","MATLAB_Coder","Real-Time_Workshop","RTW_Embedded_Coder"]
+    assert(license('test',char(feature)),'缺少许可 %s。',feature);
+end
+if nargin,CMFOC_Port(port);end
+for name=["ABZ","SMO"]
+    folder=CMFOC_Select(name);
+    CMFOC_Check(folder,false);
+    validate_normal;
+    generate_code;
+    CMFOC_Check(folder,true);
+    fprintf('READY %s\n',name);
+end
+CMFOC_Select('ABZ');
+fprintf('INSTALL PASS | CMFOC31 | ABZ + SMO | host only\n');
+end

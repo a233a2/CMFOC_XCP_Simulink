@@ -8,6 +8,9 @@ end
 sync=strcmp(action,'sync');
 if sync
     action=get_param(m,'SimulationMode');
+    if strcmp(action,'external')
+        CMFOC_Check(fileparts(get_param(m,'FileName')),true);
+    end
 else
     assert(strcmp(get_param(m,'SimulationStatus'),'stopped') && ...
         strcmp(get_param(m,'ExtModeConnected'),'off'),'切换前请先停止并断开外部模式。');

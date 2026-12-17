@@ -1,5 +1,6 @@
-function setup31(m)
-root=fileparts(mfilename('fullpath'));
+function CMFOC_SetupModel(m,root)
+[~,profile]=fileparts(root);
+CMFOC_Select(profile,true);
 cfg=PreRUN;
 if isempty(target.get('Board','CMFOC31'))
     processor=target.get('Processor','ARM Compatible-ARM Cortex-M');

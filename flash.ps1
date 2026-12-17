@@ -1,9 +1,19 @@
-param([Parameter(Mandatory)][string]$OpenOcdRoot,[switch]$ProbeOnly)
+param([Parameter(Mandatory)][ValidateSet('ABZ','SMO')][string]$Example,
+      [Parameter(Mandatory)][string]$OpenOcdRoot,[switch]$ProbeOnly)
 $ErrorActionPreference='Stop'
 $exe=Join-Path $OpenOcdRoot 'bin/openocd.exe'
 $opts=@('-s',(Join-Path $OpenOcdRoot 'openocd/scripts'),'-f','interface/cmsis-dap.cfg','-f',"$PSScriptRoot/tools/gd32f527rm.cfg",'-c','gdb port disabled','-c','telnet port disabled','-c','tcl port disabled')
 if($ProbeOnly){$opts+=@('-c','reset_config none connect_deassert_srst','-c','init','-c','targets')}else{
- $hex=(Resolve-Path "$PSScriptRoot/models/build/firmware/CM31_M1_XCP.hex").Path.Replace('\','/')
+ $dir="$PSScriptRoot/Examples/$Example"
+ $fw="$dir/build/firmware"
+ $manifest=if(Test-Path "$fw/local.json"){"$fw/local.json"}else{"$dir/release.json"}
+ $kit=Get-Content $manifest -Raw | ConvertFrom-Json
+ foreach($ext in 'hex','elf','slx'){
+    $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
+    if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Mismatched $ext, flash cancelled"}
+ }
+ Write-Host "Target: CMFOC3.1 | $Example | $($kit.tag)"
+ $hex=(Resolve-Path "$PSScriptRoot/Examples/$Example/build/firmware/CM31_M1_XCP.hex").Path.Replace('\','/')
  if($hex -match '[{}]'){throw 'No Tcl braces in path'}
  $opts+=@('-c',("program {"+$hex+"} verify"),'-c','reset halt','-c','cortex_m vector_catch none','-c','resume','-c','sleep 300','-c','poll','-c','if {![string equal [gd32f527rm.cpu curstate] running]} {error {not running}}')
 }

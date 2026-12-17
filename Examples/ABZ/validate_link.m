@@ -23,6 +23,7 @@ if strcmp(test,'trial'),label=sprintf('trial_%d',target);end
 % 仅允许完整的试转命令，避免缩写造成误操作。
 m='CM31_M1_XCP';folder=fileparts(mfilename('fullpath'));
 assert(~bdIsLoaded(m),'请先保存并关闭 XCP 模型。');
+CMFOC_Check(folder,true);
 cfg=PreRUN;
 assert(isfile(fullfile(folder,'build','generated',[m '_ert_rtw'],'buildInfo.mat')), ...
     '首次使用或工程已迁移，请先在 MATLAB 执行 generate_code 生成本机 XCP 信息。');

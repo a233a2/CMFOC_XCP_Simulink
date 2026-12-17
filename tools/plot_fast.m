@@ -4,7 +4,7 @@ f=figure('Visible','off','Color','w','Position',[0 0 1250 700]);
 cleanup=onCleanup(@()close(f));
 L=tiledlayout(f,2,2,'Padding','compact');
 for k=1:2
-    a=readtable(sprintf('models/build/fast_%dA.csv',k));
+    a=readtable(fullfile(fileparts(which('validate_link')),'build',sprintf('fast_%dA.csv',k)));
     assert(~any(a.Fault) && ~any(a.Errors) && a.Pwm(end)==0)
     b=a(a.Pwm==3,:);
     j=find(b.BrakeRef_A>0,1);
@@ -26,5 +26,5 @@ for k=1:2
         grid(ax,'on');xlim(ax,[-.45 t(h)+.85]);xline(ax,0,':');xline(ax,t(h),':');
     end
 end
-exportgraphics(f,'docs/fast.png','Resolution',120);
+exportgraphics(f,fullfile(fileparts(which('validate_link')),'build','fast.png'),'Resolution',120);
 end

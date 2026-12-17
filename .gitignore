@@ -12,3 +12,6 @@
 **/local_port.txt
 **/private/
 
+
+/Examples/*/build/
+/local/

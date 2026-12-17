@@ -1,0 +1,30 @@
+# Explicitly separate local preparation from hardware access.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('ABZ','SMO')][string]$Example,
+    [switch]$Build, [switch]$Flash,
+    [string]$Matlab='matlab.exe',
+    [string]$GccRoot=(Join-Path $HOME '.eide\tools\gcc_arm'),
+    [string]$OpenOcdRoot
+)
+$ErrorActionPreference='Stop'
+$Example=$Example.ToUpperInvariant()
+if($Build){
+    & "$PSScriptRoot/build.ps1" -Example $Example -Matlab $Matlab -GccRoot $GccRoot
+}
+$dir=Join-Path $PSScriptRoot "Examples/$Example"
+$fw=Join-Path $dir 'build/firmware'
+$local=Test-Path "$fw/local.json"
+$manifest=if($local){"$fw/local.json"}else{"$dir/release.json"}
+$kit=Get-Content $manifest -Raw | ConvertFrom-Json
+if($local -and $kit.tag -ne "LOCAL-$Example"){throw 'Local build profile mismatch'}
+if($local -and (Get-FileHash "$dir/build/config.json").Hash -ne $kit.config){throw 'Rebuild local firmware'}
+foreach($ext in 'hex','elf','slx'){
+    $file=if($ext -eq 'slx'){"$dir/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
+    if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Unexpected $ext. Stopping before hardware access."}
+}
+Write-Host "CHECK PASS | $Example | $($kit.tag) | $($kit.hex)"
+if(!$Flash){Write-Host 'Offline check only. No target access.';return}
+if(!$OpenOcdRoot){throw 'Supply -OpenOcdRoot to flash.'}
+& "$PSScriptRoot/flash.ps1" -Example $Example -OpenOcdRoot $OpenOcdRoot -ProbeOnly
+& "$PSScriptRoot/flash.ps1" -Example $Example -OpenOcdRoot $OpenOcdRoot

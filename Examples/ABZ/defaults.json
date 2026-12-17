@@ -1,0 +1,46 @@
+{
+  "Port": "COM10",
+  "Baud": 6.0E+6,
+  "CPR": 10000,
+  "PolePairs": 3,
+  "Rs": 0.8,
+  "Ld": 0.00073279,
+  "Lq": 0.00074472,
+  "Ke": 11.9557,
+  "Flux": 0.021971742916647732,
+  "Inertia": 5.29E-5,
+  "Drag": 0.00062272,
+  "Timing": {
+    "Fast": 5E-5,
+    "Speed": 0.001
+  },
+  "Speed": {
+    "Kp": 0.014,
+    "Ki": 0.36,
+    "IqFeedforward": 0,
+    "IqMax": 2.9,
+    "IntegralMin": -0.65,
+    "IntegralMax": 2.75
+  },
+  "Current": {
+    "BandwidthHz": 600,
+    "Kpd": 2.7625532167488771,
+    "Kid": 3015.9289474462016,
+    "Kpq": 2.807528257177669,
+    "Kiq": 3015.9289474462016,
+    "VoltageLimit": 10.5,
+    "MaxDutySpread": 0.75
+  },
+  "AlignA": 0.7,
+  "TripA": 1,
+  "DynoTripA": 2.05,
+  "BrakeTripA": 1.35,
+  "BrakeMaxA": 1,
+  "BrakeSlew": 8,
+  "FastTripA": 3.2,
+  "FastBrakeTripA": 2.4,
+  "FastBrakeA": 2,
+  "FastSlew": 4,
+  "MaxRpm": 1200,
+  "TrialMs": 5500
+}

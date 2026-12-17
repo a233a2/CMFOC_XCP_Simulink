@@ -1,0 +1,12 @@
+{
+  "tag": "CMFOC_XCP_Simulink_V1.7",
+  "elf": "4a917371987c7c3ae4b14b062a03907d0666c244b6b58758a0b54c2caa3e27bf",
+  "hex": "433bda84b3a4ab16588ed08f0a23e67088c4809f6f8e0e8e04f9f43f7f1b8a19",
+  "checksum": [
+    2862878932,
+    1914613757,
+    916774523,
+    2629875457
+  ],
+  "slx": "f89b76bdf721c1b6dd0726de0300ccdd8bd519a27bd7d6c81baed1d723e1e703"
+}
