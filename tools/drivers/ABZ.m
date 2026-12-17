@@ -1,4 +1,5 @@
-function [count,index]=ABZ(channel,simCount,simZ)
+function [count,index]=ABZ(channel,simCount,simZ,selected)
+if selected~=0,channel=selected;end
 % 不经 single 转换，保留带符号四倍频计数和 Z 脉冲累计值的精度。
 count=int32(0);
 index=uint32(0);

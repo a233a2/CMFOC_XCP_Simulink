@@ -26,6 +26,14 @@ try {
         if((Get-Item $src).LastWriteTimeUtc -gt (Get-Item "$modelDir/build/$io.json").LastWriteTimeUtc){throw 'Regenerate driver code'}
     }
  }
+ # Both axes share these functions. Reject a mask that pins a shared block to one axis.
+ foreach($io in 'CM31_Read','CM31_Write'){
+    $code=Get-Content "$modelDir/build/generated/${io}_ert_rtw/$io.c" -Raw
+    $calls=if($io -eq 'CM31_Read'){'adc','count','index'}else{'pwm'}
+    foreach($call in $calls){
+       if(!$code.Contains("cm31_$call(${io}_U.Channel")){throw "Missing dynamic channel for $call"}
+    }
+ }
  $top=Get-Content $modelDir/build/CM31_M1_XCP.json -Raw | ConvertFrom-Json
  $foc=Get-Content $modelDir/build/CM31_M1_FOC.json -Raw | ConvertFrom-Json
  $m2=Get-Content $modelDir/build/CM31_M2_FOC.json -Raw | ConvertFrom-Json
@@ -40,6 +48,7 @@ try {
    }
  }
  $src=Get-Content "$modelDir/build/generated/CM31_M1_XCP_ert_rtw/CM31_M1_XCP.c" -Raw
+ if(!$src.Contains('cm31_as5600(')){throw 'Missing AS5600 panel call'}
  $words=[regex]::Matches($src,'Sizes\.checksums\[\d\]\s*=\s*\((\d+)U\)')
  if($words.Count -ne 4){throw 'Missing XCP checksum'}
  $current=@($words | ForEach-Object {[long]$_.Groups[1].Value})

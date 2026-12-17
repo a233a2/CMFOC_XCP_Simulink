@@ -1,14 +1,16 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.5
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.6
 
 **一份固件，两套独立的 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.5/CMFOC_Hardware_2.0.0-beta.5.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.6/CMFOC_Hardware_2.0.0-beta.6.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
-**Beta 5 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+**Beta 6 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
 
 ## 板级驱动库
 
-在 CMFOC 3.1 → 硬件库中查找 Board ADC、Board ABZ、Board PWM、Board LED。Normal 使用仿真端口，生成代码通过 cm31_io.h 调用底层驱动。两套例程共用 20 kHz 读写入口，LED2 由外部模式模型直接控制。详见[驱动接口与限制](docs/DRIVERS.md)。
+在 CMFOC 3.1 → 硬件库中查找 Board ADC、Board ABZ、Board PWM、Board LED、Board AS5600。双击打开中文配置界面。Normal 使用仿真端口，生成代码通过 cm31_io.h 和 cm31_as5600.h 调用底层驱动。两套例程共用 20 kHz 读写入口，LED2 由外部模式模型直接控制。详见[驱动接口与限制](docs/DRIVERS.md)。
+
+**AS5600 离线体验**　打开任一例程，在 Normal 模式下将顶层左下角 AS Port 设为 1。运行后在 SDI 查看 AS_FRAME，默认仿真输入对应 90°。本版提供独立监视，尚未用于 FOC 闭环。升级请成套替换模型、库和固件，Beta 5 固件不能直接连接新版模型。
 
 ## 1　安装一次
 

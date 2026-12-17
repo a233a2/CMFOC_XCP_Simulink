@@ -1,4 +1,5 @@
-function accepted=PWM(channel,duty)
+function accepted=PWM(channel,duty,selected)
+if selected~=0,channel=selected;end
 % 写比较值，不使能桥臂。仿真输出只表示通道和占空比合法。
 accepted=uint8(0);
 if coder.target('Rtw')

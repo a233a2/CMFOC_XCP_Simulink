@@ -1,6 +1,7 @@
 #include "bsp_board.h"
 #include "bsp_pwm_adc.h"
 #include "axis.h"
+#include "cm31_as5600.h"
 #include "CM31_M1_XCP.h"
 #include "ext_mode.h"
 #include "xcp_platform_custom.h"
@@ -46,7 +47,9 @@ static void service(void)
     if(v[0]==0){v[19]=(GPIO_ISTAT(BSP_LED_PORT)&BSP_LED_PIN)?0.0f:1.0f;}
     v[17]=steps;v[18]=OUT.EchoCmd;
     daq_time=rtmGetT(XCP_MODEL);
+    cm31_as_window(v[0]==0 && v[14]==0 && PARAM.Mode_Value==0);
     CM31_M1_XCP_step();
+    cm31_as_close();
     axis_command(OUT.ModeCmd,OUT.SpeedCmd,OUT.LeaseCmd,OUT.LoadCmd,OUT.ProfileCmd);
     /* Every XCP step produces one DAQ sample. Count unserved events. */
     if(pending){rejected++;}
@@ -76,7 +79,8 @@ int main(void)
     if(!bsp_board_watchdog_init()){fatal();}
     for(;;){
         axis_off();
-        bsp_led_off();PARAM.LED2_Value=0;
+        bsp_led_off();PARAM.LED2_Value=0;PARAM.ASPort_Value=0;
+        cm31_as_window(false);
         PARAM.LoadA_Value=0;PARAM.Mode_Value=0;PARAM.Lease_Value=0;PARAM.Speedrpm_Value=30;PARAM.Testword_Value=0;
         for(int i=0;i<3;i++){PARAM.Profile_Value[i]=0;}
         CM31_M1_XCP_initialize();

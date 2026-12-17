@@ -50,4 +50,14 @@ note(m,30,790,'通道 7 为实测母线电压 [V]。双击右侧 Scope 或打开
 a=Simulink.Annotation(m,'打开 CMFOC 3.1 信号库');
 a.Position=[30 880];a.FontSize=12;a.ClickFcn='open_system(''CMFOC31_lib'')';
 note(m,30,830,'点击页首切换模式后运行。外部模式下离线闭环置灰，板端运行同一份双环 FOC。',11);
+note(m,30,950,'AS5600   |   0 关闭    1 M1 / J5    2 M2 / J6    ·    仅采集模式读硬件',12);
+op(m,'Constant','AS Port',{},'Value','0','OutDataTypeStr','uint8','SampleTime','0.001','Position',[72 1001 165 1033],'BackgroundColor',blue());
+op(m,'Constant','AS Sim',{},'Value','[1024 32]','OutDataTypeStr','single','SampleTime','0.001','Position',[72 1065 165 1097]);
+add_block('CMFOC31_lib/Board AS5600',[m '/AS5600'],'Position',[255 985 445 1113]);
+wire(m,'AS Port','AS5600/1');wire(m,'AS Sim','AS5600/2');
+op(m,'Outport','ASMonitor',{'AS5600'},'Position',[625 1041 655 1057]);
+ph=get_param([m '/AS5600'],'PortHandles');set_param(ph.Outport,'Name','AS_FRAME','DataLogging','on');
+note(m,760,1010,'AS_FRAME    |    1 原始计数    2 机械角 [度]    3 有效位    4 状态',11);
+note(m,760,1055,'仅有效位为 1 时使用角度。双击 AS5600 设置零位与方向。',10);
+note(m,760,1090,'Normal 的 AS Sim 输入为 [原始计数 状态]，示例 1024 对应 90 度。',10);
 end

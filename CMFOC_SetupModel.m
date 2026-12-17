@@ -19,6 +19,7 @@ if strcmp(m,'CM31_M1_XCP')
      'ExtModeLogAll','on','ExtModeTrigMode','normal','ExtModeSendContiguousSamples','off','ReturnWorkspaceOutputs','off');
     set_param([m '/离线闭环'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf');
+    set_param([m '/AS Port'],'Value','0');
     set_param([m '/LED2'],'Value','0');
     set_param([m '/Profile'],'Value','[0 0 0]');
     set_param([m '/Mode'],'Value','0');

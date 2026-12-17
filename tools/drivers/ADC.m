@@ -1,4 +1,5 @@
-function phys=ADC(channel,plant)
+function phys=ADC(channel,plant,selected)
+if selected~=0,channel=selected;end
 % channel 为 uint8 的 1 或 2。仿真给定与实机输出均为 ia、ib [A] 和母线 [V]。
 phys=zeros(3,1,'single');
 if coder.target('Rtw')
