@@ -43,7 +43,10 @@ if strcmp(ctrl,loadCtrl)
     assert(all(get_param(h.Inport(1),'Line')~=-1) && get_param(h.Outport,'Line')~=-1);
 end
 end
-for model={'CM31_M1_FOC',loadCtrl,top}
+assert(~bdIsLoaded('CM31_Read') && ~bdIsLoaded('CM31_Write'));
+ioCleanup=onCleanup(@()close_build('CM31_Read','CM31_Write'));
+cm31_io_model('CM31_Read');cm31_io_model('CM31_Write');
+for model={'CM31_Read','CM31_Write','CM31_M1_FOC',loadCtrl,top}
     m=model{1};
     slbuild(m);
     path=fullfile(folder,'build','generated',[m '_ert_rtw']);

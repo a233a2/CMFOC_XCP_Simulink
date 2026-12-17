@@ -1,5 +1,6 @@
 /* CMFOC3.1 interleaved M1 speed and M2 torque control. */
 #include "axis.h"
+#include "cm31_scheduler.h"
 #include "bsp_board.h"
 #include "bsp_pwm_adc.h"
 #include "enc_abz.h"
@@ -71,7 +72,8 @@ static float seat_angle(uint32_t tick)
 
 static void load_sample(const bsp_adc_sample_t *s)
 {
-    uint32_t count=TIMER_CNT(TIMER4);
+    cm31_sample(1,s,load.offsetU,load.offsetV);
+    uint32_t count=(uint32_t)CM31_Read_Y.Count;
     load.count=(int32_t)count;
     if(++load.ticks%20U==0){
         int32_t diff=(int32_t)(count-load.prev);
@@ -86,8 +88,8 @@ static void load_sample(const bsp_adc_sample_t *s)
         }
         return;
     }
-    load.ia=((float)s->raw_u-load.offsetU)*BSP_PHASE_A_PER_COUNT;
-    load.ib=((float)s->raw_v-load.offsetV)*BSP_PHASE_A_PER_COUNT;
+    load.ia=CM31_Read_Y.Physical[0];
+    load.ib=CM31_Read_Y.Physical[1];
     bool cal=mon.mode==CALIBRATE;
     if(!armed || cmd.mode!=mon.mode || (!cal && (mon.mode!=DYNO || mon.state!=CLOSED))){
         load_disable();
@@ -146,8 +148,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     load.iq=DRIVE(M2,Y.CurrentDQ)[1]*(cal?1:-load.shaft*load.orient);
     float *d=DRIVE(M2,Y.DutyABC);
     for(unsigned i=0;i<3;i++){if(!(d[i]>=.124f && d[i]<=.876f)){stop(BAD_VALUE);return;}}
-    if(!bsp_bridge_check_write_window(1,NULL,NULL)){stop(TIMING);return;}
-    bsp_bridge_set_duties(1,d[0],d[1],d[2]);
+    if(!cm31_submit(1,d)){stop(TIMING);return;}
     if(!load.active){bsp_bridge_enable(1);load.active=true;}
 }
 
@@ -164,6 +165,11 @@ void axis_command(float mode,float rpm,float lease,float amps,const float profil
 {
     __disable_irq();
     uint32_t now=bsp_millis();
+#ifdef CM31_NO_DRIVE
+    if(!(mode==0 || mode==1) || lease!=0 || amps!=0){
+        stop(BAD_VALUE);cmd.mode=0;__enable_irq();return;
+    }
+#endif
     profile_t next={profile[0],profile[1],profile[2]};
     bool idle=!armed && cmd.mode==0 && mode==0 && lease==0 && amps==0;
     profile_result action=profile_check(selected,next,idle);
@@ -316,8 +322,7 @@ static void run_step(bool real, uint32_t count)
         if(!(DRIVE(M1,Y.DutyABC)[i]>=0.124f && DRIVE(M1,Y.DutyABC)[i]<=0.876f)){stop(BAD_VALUE);return;}
     }
     if(real){
-        if(!bsp_bridge_check_write_window(0,NULL,NULL)){stop(TIMING);return;}
-        bsp_bridge_set_duties(0,DRIVE(M1,Y.DutyABC)[0],DRIVE(M1,Y.DutyABC)[1],DRIVE(M1,Y.DutyABC)[2]);
+        if(!cm31_submit(0,DRIVE(M1,Y.DutyABC))){stop(TIMING);return;}
         if(!age){bsp_bridge_enable(0);}
     } else {virtual_motor(s,c);}
     if(age<1000000U || mon.mode!=CONTINUOUS){age++;}
@@ -330,10 +335,11 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
     bool stale=(last_load==load.ticks);last_load=load.ticks;
     if(armed && mon.mode>=CALIBRATE && stale){stop(TIMING);return;}
     uint32_t entry=bsp_dwt_cycles();
-    uint32_t count=TIMER_CNT(TIMER1);
+    cm31_sample(0,s,mon.offset_u,mon.offset_v);
+    uint32_t count=(uint32_t)CM31_Read_Y.Count;
     mon.count=(int32_t)count;
-    mon.z=g_abz_diag[0].z_pulses;
-    mon.bus=s->vbus_raw*(BSP_BUS_MV_PER_COUNT*0.001f);
+    mon.z=CM31_Read_Y.Index;
+    mon.bus=CM31_Read_Y.Physical[2];
     adc_count++;
     if(adc_count%20==0){
         int32_t diff=(int32_t)(count-last_count);
@@ -349,8 +355,8 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
         return;
     }
     if(mon.offset_u<1700 || mon.offset_u>2400 || mon.offset_v<1700 || mon.offset_v>2400){stop(ADC_BAD);return;}
-    mon.ia=((float)s->raw_u-mon.offset_u)*BSP_PHASE_A_PER_COUNT;
-    mon.ib=((float)s->raw_v-mon.offset_v)*BSP_PHASE_A_PER_COUNT;
+    mon.ia=CM31_Read_Y.Physical[0];
+    mon.ib=CM31_Read_Y.Physical[1];
     if(cmd.mode==0) {
         if(armed){stop(0);}
         bsp_bridge_set_duties(0,0.5f,0.5f,0.5f);
@@ -401,6 +407,7 @@ void axis_snapshot(float *v)
 }
 void axis_init(void)
 {
+    CM31_Read_initialize();CM31_Write_initialize();
     enc_abz_ensure_init(0);enc_abz_ensure_init(1);
     bsp_pwm_adc_init(sample,20000,500);
     bsp_bridge_disable_all();

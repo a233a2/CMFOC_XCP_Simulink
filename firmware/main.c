@@ -42,6 +42,8 @@ static void service(void)
     axis_snapshot(v);
     v[16]=cmfoc3_uart_rx_errors+cmfoc3_uart_rx_overflows+cmfoc3_uart_rx_frame_errors+
         cmfoc3_uart_tx_drain_timeouts+rejected+missed;
+    /* In idle only, channel 20 is the active-low LED pin readback. */
+    if(v[0]==0){v[19]=(GPIO_ISTAT(BSP_LED_PORT)&BSP_LED_PIN)?0.0f:1.0f;}
     v[17]=steps;v[18]=OUT.EchoCmd;
     daq_time=rtmGetT(XCP_MODEL);
     CM31_M1_XCP_step();
@@ -74,6 +76,7 @@ int main(void)
     if(!bsp_board_watchdog_init()){fatal();}
     for(;;){
         axis_off();
+        bsp_led_off();PARAM.LED2_Value=0;
         PARAM.LoadA_Value=0;PARAM.Mode_Value=0;PARAM.Lease_Value=0;PARAM.Speedrpm_Value=30;PARAM.Testword_Value=0;
         for(int i=0;i<3;i++){PARAM.Profile_Value[i]=0;}
         CM31_M1_XCP_initialize();
@@ -93,7 +96,7 @@ int main(void)
             }
             check(extmodeBackgroundRun());
         }
-        active=false;axis_off();phase=4;
+        active=false;axis_off();bsp_led_off();phase=4;
         CM31_M1_XCP_terminate();
         if(extmodeReset()!=EXTMODE_SUCCESS){fatal();}
     }

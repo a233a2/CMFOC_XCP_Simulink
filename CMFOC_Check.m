@@ -1,4 +1,4 @@
-function CMFOC_Check(folder,generated)
+function kit=CMFOC_Check(folder,generated)
 % 发布固件校验。代码重建后使用单独的本地凭据。
 m='CM31_M1_XCP';
 [~,profile]=fileparts(folder);

@@ -5,7 +5,8 @@ fprintf('Active: %s | Target not queried\n',getappdata(0,'CMFOC31Example'));
 for p=["ABZ","SMO"]
     folder=fullfile(root,'Examples',char(p));
     try
-        CMFOC_Check(folder,true);
+        kit=CMFOC_Check(folder,true);
+        if kit.noDrive,disp('本机文件为禁止驱动诊断版');else,disp('本机文件为可驱动版');end
         cfg=CMFOC_Config(p);
         fprintf('%s: READY %s (%s)\n',p,cfg.Port,folder);
     catch e

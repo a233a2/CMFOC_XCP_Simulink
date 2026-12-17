@@ -23,7 +23,9 @@ if strcmp(test,'trial'),assert(target>=300);label=sprintf('trial_%d',target);end
 % 仅允许完整的试转命令，避免缩写造成误操作。
 m='CM31_M1_XCP';folder=fileparts(mfilename('fullpath'));
 assert(~bdIsLoaded(m),'请先保存并关闭 XCP 模型。');
-CMFOC_Check(fullfile(fileparts(fileparts(folder)),'Examples','SMO'),true);
+kit=CMFOC_Check(fullfile(fileparts(fileparts(folder)),'Examples','SMO'),true);
+assert(~kit.noDrive || ismember(test,{'idle','stream','virtual','hand'}), ...
+    '当前为禁止桥臂输出的诊断固件，仅允许静态采集和虚拟实验。');
 cfg=CMFOC_Config('SMO');
 assert(isfile(fullfile(folder,'build','generated',[m '_ert_rtw'],'buildInfo.mat')), ...
     '首次使用或工程已迁移，请先在 MATLAB 执行 generate_code 生成本机 XCP 信息。');
@@ -122,7 +124,7 @@ elseif strcmp(test,'trial')
     pause(.65);write('Mode',0);write('Lease',0);pause(.7);
 else
     for k=1:12
-        write('Test word',100+k);pause(.23);
+        write('LED2',mod(k,2));write('Test word',100+k);pause(.23);
     end
     write('Speed rpm',60);pause(1);
     write('Speed rpm',30);pause(1);
@@ -146,6 +148,7 @@ t=trace.Time(:);
 if size(trace.Data,1)==numel(t),data=reshape(trace.Data,numel(t),[]);else,data=reshape(trace.Data,29,[]).';end
 data=double(data);
 names={'Time_s','Mode','Command_rpm','Feedback_rpm','Raw_rpm','Count','Z','Bus_V','Ia_A','Ib_A','Id_A','Iq_A','IqRef_A','State','Fault','Pwm','Peak_us','Errors','Step','Echo','Smo_rpm','M2Count','M2Rpm','BrakeRef_A','BrakeIq_A','M2Id_A','M2Ready','Profile','SpeedKp','SpeedKi'};
+if strcmp(test,'idle'),names{21}='LED2_active';end
 writetable(array2table([t data],'VariableNames',names),fullfile(folder,'build',[label '.csv']));
 echo=all(single(data(:,27:29))==request,2);
 assert(any(echo) && all(echo(data(:,1)~=0)),'算法或速度增益回读不匹配');
@@ -165,6 +168,10 @@ switch test
 case 'stream'
     assert(all(data(:,1)==0) && all(ismember(1001:1100,data(:,19))) && numel(t)>=(target-1)*1000);
 case 'idle'
+    for k=1:12
+        rows=find(data(:,19)==100+k);
+        assert(numel(rows)>20 && all(data(rows(11:20),20)==mod(k,2)),'LED2 引脚回读失败');
+    end
     assert(all(ismember(101:112,data(:,19))) && any(data(:,2)==60) && data(end,2)==30);
 case 'virtual'
     for rpm=[300 600]

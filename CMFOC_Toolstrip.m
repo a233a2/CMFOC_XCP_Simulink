@@ -3,9 +3,17 @@ function CMFOC_Toolstrip
 root=fileparts(mfilename('fullpath'));
 addpath(root,'-begin');
 start_simulink;
+slReloadToolstripConfig;
 c=slLoadedToolstripComponents;
 if isempty(c)||~any(strcmp({c.name},'CMFOC31'))
-    slCreateToolstripComponent('CMFOC31',Location=root,Persist=false);
+    try
+        slCreateToolstripComponent('CMFOC31',Location=root,Persist=false);
+    catch err
+        % 自动发现与显式注册可能在第一次加载时重合。仅在组件已注册时继续。
+        slReloadToolstripConfig;
+        c=slLoadedToolstripComponents;
+        if isempty(c)||~any(strcmp({c.name},'CMFOC31')),rethrow(err);end
+    end
 end
 slReloadToolstripConfig;
 c=slLoadedToolstripComponents;

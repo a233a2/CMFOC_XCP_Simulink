@@ -1,6 +1,10 @@
 extern void mexErrMsgTxt(const char *);
 extern int mexPrintf(const char *,...);
 #include "../firmware/axis.c"
+#include "../firmware/cm31_io.h"
+int writes,window=1,last_axis,led;
+mock_diag g_abz_diag[2];
+int32_t counts[2]={0,-20000001};
 #define CHECK(x) do { if(!(x)) mexErrMsgTxt(#x); } while(0)
 static void advance(int steps, float mode,float rpm,float *p)
 {
@@ -15,6 +19,23 @@ void run_dual(void)
 {
     float a[]={1,.014f,.36f}, b[]={2,.007f,.22f}, z[]={0,0,0}, bad[]={2,.03f,.2f}, v[29];
     int i;
+    bsp_adc_sample_t frame={2050,2045,2400,1,9600};
+    float duty[]={.3f,.6f,.4f};
+    g_abz_diag[1].z_pulses=73;
+    cm31_sample(1,&frame,2048,2048);
+    CHECK(CM31_Read_Y.Count==-20000001 && CM31_Read_Y.Index==73);
+    counts[1]=0;
+    CHECK(fabsf(CM31_Read_Y.Physical[0]-.02f)<1e-5f && fabsf(CM31_Read_Y.Physical[1]+.03f)<1e-5f);
+    CHECK(fabsf(CM31_Read_Y.Physical[2]-24)<1e-4f);
+    CHECK(!cm31_pwm(1,.3f,.6f,.4f) && !writes);
+    CHECK(cm31_submit(1,duty) && last_axis==1 && writes==1);
+    CHECK(!cm31_pwm(2,.3f,.6f,.4f));
+    window=0;CHECK(!cm31_submit(0,duty));window=1;
+    duty[0]=.9f;CHECK(!cm31_submit(1,duty));
+    duty[0]=(float)NAN;CHECK(!cm31_submit(0,duty) && writes==1);
+    CHECK(!cm31_submit(2,duty));
+    cm31_led(1);CHECK(led);cm31_led(0);CHECK(!led);
+    mexPrintf("BSP MOCK PASS\n");
     axis_off();
     advance(400,0,0,z);
     advance(40,1,30,z);

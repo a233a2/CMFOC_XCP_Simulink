@@ -1,13 +1,14 @@
 {
-  "tag": "CMFOC_Hardware_V2.0.0-beta.4",
-  "elf": "a6ef4baf3f48daee67ec1ca8ae7646912d715d78634c7261d63039bdac69f278",
-  "hex": "54d7ba9931f77043b8bcc5951902a01e12cacdfb2ea1f50232ccc153417aecbe",
+  "slx": "ab47e000ce7f18b4003191b0f399e158b734c7ebb1d580b2ddf9a7c6f6c79130",
+  "library": "f4ab64c50a687e85d3c72fb21c6c2f4c0d15743cc76527f00fcfec1ff305b8e5",
+  "tag": "CMFOC_Hardware_V2.0.0-beta.5",
+  "noDrive": true,
   "checksum": [
-    1000947135,
-    3178456481,
-    2415818905,
-    1541050268
+    1337316780,
+    4170698410,
+    900708171,
+    3643468542
   ],
-  "slx": "c416b923184257462151028100193f26aa6c6cc0eecb6a1e2d79c40e83a95592",
-  "library": "4e9fb893ca7f2f428336600a7f7bdff6aa2d2abb5b1314d32b291b946025a299"
+  "elf": "a98812fc0d37a74cb6a4a1a29dcb77f91fb21c4e40f6203baeefe563b713319d",
+  "hex": "1a45fe2c6adad136ffd0bab5d6a711d80a18c557e788e9fc6afdebbf3bb177e0"
 }

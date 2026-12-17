@@ -21,5 +21,6 @@ end
 a=Simulink.Annotation(lib,'CMFOC 3.1    |    M1_FRAME    ·    29 路 single    ·    输入接 Snapshot 输出');
 a.FontSize=13;a.Position=[20 15];
 cm31_fast_library(lib);
+cm31_driver_library(lib);
 save_system(lib,fullfile(fileparts(fileparts(mfilename('fullpath'))),[lib '.slx']));
 end

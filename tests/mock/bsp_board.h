@@ -1,4 +1,7 @@
+#pragma once
 #include <stdbool.h>
+extern int led;
+#define bsp_led_set(v) (led=(v))
 #define inline __inline
 #define __disable_irq()
 #define __enable_irq()

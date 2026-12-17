@@ -1,4 +1,5 @@
 function CMFOC_Panel(m,op,wire,note,tagBlock,blue,green)
+load_system('CMFOC31_lib');
 note(m,30,10,'CMFOC 3.1   |   M1  ·  Kinco 200 W   |   XCP 实验台   ·   1 kHz',16);
 note(m,30,60,'0 采集    1 仿真    2 短测    3 持续    4 M2 定向    5 对拖    |    实机需心跳',11);
 src={'Mode','Speed rpm','Lease','Test word','Load A'};
@@ -10,7 +11,12 @@ for k=1:5
     op(m,'Outport',dst{k},src(k),'Position',[330 y+10 360 y+26]);
     note(m,415,y+5,desc{k},10);
 end
-note(m,30,480,'Board → XCP   |   1 kHz 分组上传。真实采样与虚拟电机分列，通道均为 single。',12);
+op(m,'Constant','LED2',{},'Value','0','OutDataTypeStr','single','SampleTime','0.001','Position',[72 469 165 501],'BackgroundColor',blue());
+add_block('CMFOC31_lib/Board LED',[m '/PC13'],'Position',[213 462 349 508],'ShowName','off');
+wire(m,'LED2','PC13');
+op(m,'Outport','LedState',{'PC13'},'Position',[393 477 423 493]);
+note(m,463,475,'LED2   |   1 点亮，0 熄灭，独立于驱动',10);
+note(m,30,542,'Board → XCP   |   1 kHz 分组上传。真实采样与虚拟电机分列，通道均为 single。',12);
 op(m,'Inport','Board',{},'PortDimensions','29','SampleTime','0.001','OutDataTypeStr','single','Position',[50 600 80 620]);
 add_block('simulink/Signal Attributes/Signal Conversion',[m '/Snapshot'],'ConversionOutput','Signal copy','Position',[177 590 235 630]);
 wire(m,'Board','Snapshot');

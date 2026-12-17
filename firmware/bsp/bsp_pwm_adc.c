@@ -109,6 +109,10 @@ static volatile int32_t g_temp_c10[2]      = { 250, 250 };
 
 static void init_bridge_pins(uint32_t timer)
 {
+#ifdef CM31_NO_DRIVE
+    /* All gate pins remain low GPIO outputs as set by bsp_board_early_init. */
+    (void)timer;
+#else
     if (timer == TIMER0) {
         const uint32_t hi = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10;
         const uint32_t lo = GPIO_PIN_13 | GPIO_PIN_14 | GPIO_PIN_15;
@@ -127,6 +131,7 @@ static void init_bridge_pins(uint32_t timer)
         gpio_af_set(GPIOC, GPIO_AF_3, hi);
         gpio_mode_set(GPIOC, GPIO_MODE_AF, GPIO_PUPD_PULLDOWN, hi);
     }
+#endif
 }
 
 static void init_bridge_timer(unsigned axis_idx)
@@ -365,7 +370,11 @@ void bsp_pwm_adc_resume_after_nvm(void)
 void bsp_bridge_enable(unsigned axis_idx)
 {
     if (axis_idx >= 2U) { return; }
+#ifdef CM31_NO_DRIVE
+    bsp_bridge_disable_all();
+#else
     timer_primary_output_config(g_axis_timer[axis_idx], ENABLE);
+#endif
 }
 
 void bsp_bridge_disable(unsigned axis_idx)

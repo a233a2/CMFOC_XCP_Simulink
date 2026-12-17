@@ -1,5 +1,5 @@
 param([ValidateSet('ABZ','SMO')][string]$Example='ABZ',
-      [Parameter(Mandatory)][string]$OpenOcdRoot,[switch]$ProbeOnly)
+      [Parameter(Mandatory)][string]$OpenOcdRoot,[switch]$ProbeOnly,[switch]$RequireNoDrive)
 $ErrorActionPreference='Stop'
 $exe=Join-Path $OpenOcdRoot 'bin/openocd.exe'
 $opts=@('-s',(Join-Path $OpenOcdRoot 'openocd/scripts'),'-f','interface/cmsis-dap.cfg','-f',"$PSScriptRoot/tools/gd32f527rm.cfg",'-c','gdb port disabled','-c','telnet port disabled','-c','tcl port disabled')
@@ -9,7 +9,8 @@ if($ProbeOnly){$opts+=@('-c','reset_config none connect_deassert_srst','-c','ini
  $manifest=if(Test-Path "$fw/$Example.json"){"$fw/$Example.json"}else{"$dir/release.json"}
  $kit=Get-Content $manifest -Raw | ConvertFrom-Json
  if((Get-FileHash "$PSScriptRoot/CMFOC31_lib.slx").Hash -ne $kit.library){throw 'Unexpected hardware library'}
-foreach($ext in 'hex','elf','slx'){
+ if($RequireNoDrive -and $kit.noDrive -ne $true){throw 'Refusing to flash a drive-capable image'}
+ foreach($ext in 'hex','elf','slx'){
     $file=if($ext -eq 'slx'){"$PSScriptRoot/Examples/$Example/CM31_M1_XCP.slx"}else{"$fw/CM31_M1_XCP.$ext"}
     if((Get-FileHash -LiteralPath $file).Hash -ne $kit.$ext){throw "Mismatched $ext, flash cancelled"}
  }

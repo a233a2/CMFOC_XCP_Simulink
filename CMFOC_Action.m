@@ -41,7 +41,7 @@ CMFOC_Select(profile);
 CMFOC_Build(gcc);
 CMFOC_Open(profile);
 if strcmp(action,'Deploy')
-    msg=sprintf(['即将覆盖 CMFOC3.1 固件并复位。请确认仅连接目标调试器、两轴已停稳、输出已关闭且现场具备断电条件。\n%s'],...
+    msg=sprintf(['即将写入可驱动版并复位，替换现有固件。请确认仅连接目标调试器、两轴已停稳、输出已关闭且现场具备断电条件。\n%s'],...
         CMFOC_Hash(fullfile(root,'build','firmware',[m '.hex'])));
     if ~strcmp(questdlg(msg,'CMFOC 3.1','烧录','取消','取消'),'烧录'),return,end
     CMFOC_Check(folder,true);
