@@ -1,7 +1,8 @@
 function m=CMFOC_New(file,kind)
 % 创建独立的双速率 SLX 和参数脚本。不会连接目标，不覆盖已有文件。
 if nargin<2,kind='basic';end
-foc=strcmp(validatestring(kind,{'basic','foc'}),'foc');
+kind=validatestring(kind,{'basic','foc','deng'});
+deng=strcmp(kind,'deng');foc=deng||strcmp(kind,'foc');
 if nargin==0||isempty(file)
     [f,d]=uiputfile('*.slx','在独立目录新建 CMFOC 模型','MyControl.slx');
     if isequal(f,0),m='';return,end
@@ -25,7 +26,9 @@ if foc && bdIsLoaded('CM31_M1_XCP')
         strcmp(get_param(src,'Dirty'),'off') && strcmp(get_param(src,'SimulationStatus'),'stopped') && ...
         strcmp(get_param(src,'ExtModeConnected'),'off'),'请先关闭其他例程，或保存并断开 ABZ 模型。');
 end
-if foc
+if deng
+    copyfile(fullfile(root,'tools','DengDefaults.m'),script);
+elseif foc
     copyfile(fullfile(root,'tools','FocDefaults.m'),script);
 else
     copyfile(fullfile(root,'tools','ProjectDefaults.m'),script);
@@ -66,9 +69,13 @@ block(m,'SubSystem','Offline',[590 216 770 274],'BackgroundColor','[0.82 0.95 0.
 p=[m '/Offline'];
 block(p,'Inport','Request',[30 116 60 132]);
 add_block('simulink/Signal Attributes/Rate Transition',[p '/FastRate'],'OutPortSampleTime','1/cfg.FastHz','Position',[130 105 205 143]);
+if deng
+    set_param([p '/FastRate'],'InitialCondition','single([0 0 0 cfg.BusV])');
+    set_param([m '/LoadNm'],'Value','single(cfg.LoadNm)');
+end
 block(p,'SubSystem','Fast',[278 81 475 167],'BackgroundColor','[0.82 0.95 0.88]','ContentPreviewEnabled','off');
 if foc
-    cm31_virtual_foc([p '/Fast'],root);
+    cm31_virtual_foc([p '/Fast'],root,deng);
 else
     fast([p '/Fast']);
 end
@@ -85,7 +92,9 @@ add_block('simulink/Signal Attributes/Signal Conversion',[m '/Snapshot'],'Conver
 block(m,'Outport','Monitor',[955 427 985 443]);
 wire(m,'Board/1','Snapshot/1');wire(m,'Snapshot/1','Monitor/1');
 logsignal(m,'Snapshot','BOARD_FRAME');
-if foc
+if deng
+    note(m,24,535,'1～8   Id、Iq、Iq*、测速 rpm、ia、J5 原始计数、故障码、母线 V    ·    实板仅采样，禁止驱动');
+elseif foc
     note(m,24,535,'1～8   虚拟 Id、Iq、Iq*、轴速 rpm、ia、目标 rpm、负载 Nm、母线 V    ·    仅仿真电机');
 else
     note(m,24,535,'1～4    算法输出、参考值、增益、偏置      5～8    ia、ib、母线电压、ABZ 计数');

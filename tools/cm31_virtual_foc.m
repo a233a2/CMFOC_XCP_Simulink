@@ -1,4 +1,4 @@
-function cm31_virtual_foc(p,root)
+function cm31_virtual_foc(p,root,deng)
 % 只在创建时复制图形化控制器。新项目随后直接编辑自己的子系统。
 src='CM31_M1_XCP';
 f=fullfile(root,'Examples','ABZ',[src '.slx']);
@@ -20,6 +20,7 @@ for i=1:6
     if i==2,expr=[expr '*single(0.001)'];elseif mod(i,2)==0,expr=[expr '*single(0.00005)'];end
     set_param(hit{1},'Gain',expr,'BackgroundColor','lightBlue');
 end
+if nargin>=3 && deng,cm31_deng_path(p,ctrl,root);return,end
 a=Simulink.Annotation(p,'20 kHz 电流环    /    1 kHz 速度环    ·    虚拟双机对拖，三相占空比仅送入 PMSM 仿真对象');
 a.Position=[25 20];a.FontSize=13;
 add_block('built-in/Inport',[p '/Tune'],'SampleTime','0.00005','PortDimensions','4','OutDataTypeStr','single','Position',[65 216 95 232]);

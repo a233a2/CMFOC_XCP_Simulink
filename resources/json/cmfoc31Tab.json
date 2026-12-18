@@ -33,6 +33,15 @@
               "children": [
                 {
                   "type": "PushButton",
+                  "action": "cm31NewDengAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
                   "action": "cm31ABZAction"
                 }
               ]

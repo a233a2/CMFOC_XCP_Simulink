@@ -1,4 +1,4 @@
-function id=cm31_parameter_header(b,m,schema)
+function id=cm31_parameter_header(b,m,schema,cfg)
 % 对照生成代码检查快环变量没有被内联、删除或改名。
 keys=fieldnames(schema);n=numel(keys);
 dir=fullfile(b,'generated','CM31_Task_ert_rtw');
@@ -9,6 +9,10 @@ assert(isequal(sort(string(found(:))),sort(string(keys(:)))) || (isempty(found)&
     '请在 Fast 内引用每个 Tune_* 参数，并保留 single 标量与 ExportedGlobal。声明 %s，实际导出 %s。',strjoin(keys,','),strjoin(found,','));
 id=0;
 lines={'#pragma once',sprintf('#define CM31_COUNT %d',n)};
+if nargin>=4 && isfield(cfg,'Motor') && isfield(cfg.Motor,'Protect') && contains(fileread(fullfile(dir,'CM31_Task.c')),'cm31_m1_sample(')
+    CMFOC_CheckM1(cfg);
+    lines{end+1}='#define CM31_M1_AS5600 1';
+end
 if n
     assert(getSimulinkBlockHandle([m '/Calibration'])~=-1 && getSimulinkBlockHandle([m '/Applied'])~=-1,...
         '此旧模型没有具名参数端口，请从新版独立工程模板迁移。');

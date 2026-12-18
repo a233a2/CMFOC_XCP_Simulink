@@ -6,4 +6,9 @@
 void cm31_as_window(bool idle);
 void cm31_as_close(void);
 uint32_t cm31_as5600(uint8_t channel);
+#if defined(CM31_PROJECT) && defined(CM31_NO_DRIVE)
+void cm31_m1_reset(void);
+void cm31_m1_poll(void);
+uint32_t cm31_m1_sample(float a,float b,float c);
+#endif
 #endif

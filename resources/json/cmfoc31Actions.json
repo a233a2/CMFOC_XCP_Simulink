@@ -30,6 +30,15 @@
     },
     {
       "type": "Action",
+      "id": "cm31NewDengAction",
+      "text": "新建 M1 单轴",
+      "description": "创建独立的 DengFOC 2208 单轴仿真与 J5 采样工程",
+      "command": "CMFOC_Action('NewDeng')",
+      "commandType": "Script",
+      "icon": "cm31ABZIcon"
+    },
+    {
+      "type": "Action",
       "id": "cm31TuneAction",
       "text": "应用参数",
       "description": "从当前 PreRUN 读取可调参数",

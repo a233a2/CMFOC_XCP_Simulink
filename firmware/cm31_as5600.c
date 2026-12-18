@@ -98,3 +98,34 @@ uint32_t cm31_as5600(uint8_t channel)
     }
     return packet;
 }
+
+#if defined(CM31_PROJECT) && defined(CM31_NO_DRIVE)
+/* One foreground producer. The fast ADC task reads one aligned word. */
+static volatile uint32_t m1_word;
+static volatile float m1_observer_duty[3];
+static uint8_t m1_seq;
+void cm31_m1_reset(void)
+{
+    m1_seq=0;
+    m1_word=0;
+    setup(&buses[0]);
+}
+void cm31_m1_poll(void)
+{
+    const bus_t *b=&buses[0];
+    uint32_t sample=read_sample(b->dev);
+    if(sample==AS_ERROR){
+        I2C_CTL0(b->dev)|=I2C_CTL0_STOP;
+        setup(b);
+    }
+    if(++m1_seq==0)m1_seq=1;
+    m1_word=((uint32_t)m1_seq<<24)|sample;
+}
+uint32_t cm31_m1_sample(float a,float b,float c)
+{
+    m1_observer_duty[0]=a;
+    m1_observer_duty[1]=b;
+    m1_observer_duty[2]=c;
+    return m1_word;
+}
+#endif

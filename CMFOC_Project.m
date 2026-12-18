@@ -135,7 +135,7 @@ for name=models
     writelines(jsonencode(meta),fullfile(b,[model '.json']));
 end
 addpath(fullfile(root,'tools'));
-id=cm31_parameter_header(b,m,schema);
+id=cm31_parameter_header(b,m,schema,cfg);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
 if native
     CMFOC_PrepareNative(m,b,cfg,args);
