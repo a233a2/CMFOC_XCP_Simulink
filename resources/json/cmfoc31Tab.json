@@ -24,6 +24,15 @@
               "children": [
                 {
                   "type": "PushButton",
+                  "action": "cm31NewFOCAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
                   "action": "cm31ABZAction"
                 }
               ]
@@ -118,6 +127,15 @@
                 {
                   "type": "PushButton",
                   "action": "cm31DeployAction"
+                }
+              ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31MonitorAction"
                 }
               ]
             }

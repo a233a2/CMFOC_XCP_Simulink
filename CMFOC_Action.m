@@ -2,9 +2,11 @@ function CMFOC_Action(action)
 % Simulink 工具条入口。Build 永不接触调试器，Deploy 另行确认。
 root=fileparts(mfilename('fullpath'));
 if strcmp(action,'New'),CMFOC_New;return,end
+if strcmp(action,'NewFOC'),CMFOC_New([],'foc');return,end
+if strcmp(action,'Monitor'),CMFOC_Monitor(bdroot);return,end
 if ~ismember(action,{'Library','ABZ','SMO'}) && ~isempty(gcs) && ...
         strcmp(get_param(bdroot,'Tag'),'CMFOC31Project')
-    independent(action,bdroot,root);return
+    independent(action,bdroot);return
 end
 m='CM31_M1_XCP';
 switch action
@@ -71,7 +73,7 @@ if isempty(folder)||~isfile(fullfile(folder,'bin',exe))
 end
 end
 
-function independent(action,m,root)
+function independent(action,m)
 folder=fileparts(get_param(m,'FileName'));
 switch action
     case 'Config'
@@ -84,25 +86,8 @@ switch action
         if isempty(gcc),return,end
         CMFOC_Project('build',m,gcc);
         if strcmp(action,'Build'),return,end
-        ocd=toolFolder('openocd','openocd.exe','选择 OpenOCD 根目录');
-        if isempty(ocd),return,end
-        b=fullfile(folder,'.cm31',m);
-        hex=fullfile(b,[m '.hex']);
-        digest=CMFOC_Hash(hex);
-        msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
-        if ~strcmp(questdlg(msg,'CMFOC 3.1','烧录','取消','取消'),'烧录'),return,end
-        CMFOC_Project('check',m);
-        old=pwd;back=onCleanup(@()cd(old));cd(root);
-        keys={'CM31_OCD_ROOT','CM31_HEX','CM31_SHA'};
-        prev=cellfun(@getenv,keys,'UniformOutput',false);
-        restore=onCleanup(@()restoreEnv(keys,prev));
-        restoreEnv(keys,{ocd,hex,digest});
-        status=system('pwsh -NoProfile -Command "& ./tools/flash_project.ps1 -OpenOcdRoot $env:CM31_OCD_ROOT -Hex $env:CM31_HEX -Expected $env:CM31_SHA"','-echo');
-        assert(status==0,'下载失败。');
+        CMFOC_Download(m);
     otherwise
         error('不支持此工程操作。');
 end
-end
-function restoreEnv(keys,values)
-for i=1:numel(keys),setenv(keys{i},values{i});end
 end

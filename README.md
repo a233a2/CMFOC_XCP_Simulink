@@ -1,16 +1,22 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.7
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.8
 
 **独立模型开发 + 共享固件的两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.7/CMFOC_Hardware_2.0.0-beta.7.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.8/CMFOC_Hardware_2.0.0-beta.8.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
-**Beta 7 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+**Beta 8 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+
+## 在 Simulink 里调双环 PI
+
+选择 **CMFOC 3.1 → 新建虚拟 FOC**，保存到空目录。运行 Normal，在 SDI 比较给定转速、虚拟轴速和 Iq。修改 PreRUN.m 中的六项 PI 可以重复仿真。独立固件提供成组写入和逐项回读接口。[调参步骤与离线曲线](docs/TUNING.md)
+
+![虚拟 FOC 生成代码离线回归](docs/Tuning.png)
 
 ## 新建自己的 SLX
 
 选择 **CMFOC 3.1 → 新建工程**，在单独目录指定模型名，即可生成 SLX 与 PreRUN.m。默认 Normal 仿真，双击 Fast 修改算法。支持单轴 10 / 20 kHz ADC 中断、1 kHz 面板、独立 ARM 构建和在线参数接口。[完整步骤与调参说明](docs/PROJECT.md)
 
-**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 7 未上板，原生 Monitor & Tune 和任意模型自动适配仍待开发。
+**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 8 未上板，原生 Monitor & Tune 和任意模型自动适配仍待开发。
 
 ![独立项目](docs/Project.png)
 

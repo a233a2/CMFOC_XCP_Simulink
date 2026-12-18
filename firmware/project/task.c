@@ -10,6 +10,7 @@
 #include "CM31_Task.h"
 #include <math.h>
 #include <string.h>
+#include "calibration.h"
 typedef char check_tune_width[sizeof(CM31_Task_U.Tune)==4*sizeof(float)?1:-1];
 typedef char check_data_width[sizeof(CM31_Task_Y.Data)==8*sizeof(float)?1:-1];
 extern void cm31_sample(unsigned,const bsp_adc_sample_t *,uint32_t,uint32_t);
@@ -58,6 +59,7 @@ void project_start(void)
     count=peak=late=cal=u=v=divider=0;valid=0;
     memset(&CM31_Task_U,0,sizeof CM31_Task_U);
     memset(&CM31_Task_Y,0,sizeof CM31_Task_Y);
+    reset_calibration();
     CM31_Task_initialize();
     running=true;
 }

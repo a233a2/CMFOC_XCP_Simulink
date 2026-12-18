@@ -1,6 +1,8 @@
-function m=CMFOC_New(file)
+function m=CMFOC_New(file,kind)
 % 创建独立的双速率 SLX 和参数脚本。不会连接目标，不覆盖已有文件。
-if nargin==0
+if nargin<2,kind='basic';end
+foc=strcmp(validatestring(kind,{'basic','foc'}),'foc');
+if nargin==0||isempty(file)
     [f,d]=uiputfile('*.slx','在独立目录新建 CMFOC 模型','MyControl.slx');
     if isequal(f,0),m='';return,end
     file=fullfile(d,f);
@@ -16,7 +18,18 @@ file=fullfile(d,[m '.slx']);script=fullfile(d,'PreRUN.m');
 assert(~isfile(file)&&~isfile(script)&&~isfolder(fullfile(d,'.cm31')),'请新建独立目录，不能覆盖已有项目。');
 root=fileparts(mfilename('fullpath'));
 CMFOC_Toolstrip;setpref('CMFOC31','root',root);
-copyfile(fullfile(root,'tools','ProjectDefaults.m'),script);
+addpath(fullfile(root,'tools'));
+if foc && bdIsLoaded('CM31_M1_XCP')
+    src='CM31_M1_XCP';
+    assert(strcmpi(get_param(src,'FileName'),fullfile(root,'Examples','ABZ',[src '.slx'])) && ...
+        strcmp(get_param(src,'Dirty'),'off') && strcmp(get_param(src,'SimulationStatus'),'stopped') && ...
+        strcmp(get_param(src,'ExtModeConnected'),'off'),'请先关闭其他例程，或保存并断开 ABZ 模型。');
+end
+if foc
+    copyfile(fullfile(root,'tools','FocDefaults.m'),script);
+else
+    copyfile(fullfile(root,'tools','ProjectDefaults.m'),script);
+end
 cfg=CMFOC_Project('config',d);
 cfg.Port=CMFOC_Port;
 writelines(strrep(strtrim(fileread(script)),'''COM10''',['''' cfg.Port '''']),script);
@@ -35,6 +48,7 @@ load_system('CMFOC31_lib');
 note(m,24,16,[m '    |    CMFOC 3.1   ·   无驱动实验    /    双击 Fast 编辑控制算法']);
 note(m,24,75,'01    在线参数    ·    每 1 ms 将四个值送入快环，双击蓝色块改值');
 names={'Reference','Gain','Bias','Limit'};
+if foc,names={'Reference','LoadNm','IdRef','BusV'};end
 for k=1:4
     y=135+60*(k-1);
     block(m,'Constant',names{k},[45 y 145 y+28],'Value',['cfg.' names{k}],...
@@ -53,7 +67,11 @@ p=[m '/Offline'];
 block(p,'Inport','Request',[30 116 60 132]);
 add_block('simulink/Signal Attributes/Rate Transition',[p '/FastRate'],'OutPortSampleTime','1/cfg.FastHz','Position',[130 105 205 143]);
 block(p,'SubSystem','Fast',[278 81 475 167],'BackgroundColor','[0.82 0.95 0.88]','ContentPreviewEnabled','off');
-fast([p '/Fast']);
+if foc
+    cm31_virtual_foc([p '/Fast'],root);
+else
+    fast([p '/Fast']);
+end
 block(p,'Scope','Result',[635 103 680 145]);
 wire(p,'Request/1','FastRate/1');wire(p,'FastRate/1','Fast/1');wire(p,'Fast/1','Result/1');
 logsignal(p,'Fast','SIM_FRAME');
@@ -67,8 +85,19 @@ add_block('simulink/Signal Attributes/Signal Conversion',[m '/Snapshot'],'Conver
 block(m,'Outport','Monitor',[955 427 985 443]);
 wire(m,'Board/1','Snapshot/1');wire(m,'Snapshot/1','Monitor/1');
 logsignal(m,'Snapshot','BOARD_FRAME');
-note(m,24,535,'1～4    算法输出、参考值、增益、偏置      5～8    ia、ib、母线电压、ABZ 计数');
+if foc
+    note(m,24,535,'1～8   虚拟 Id、Iq、Iq*、轴速 rpm、ia、目标 rpm、负载 Nm、母线 V    ·    仅仿真电机');
+else
+    note(m,24,535,'1～4    算法输出、参考值、增益、偏置      5～8    ia、ib、母线电压、ABZ 计数');
+end
 note(m,24,580,'9～12    快环步数、峰值耗时 [μs]、超期次数、采样状态（1 有效）');
+note(m,24,645,'04    具名参数    ·    编辑 PreRUN，保存后点「应用参数」。下方为通信接口，请勿直接编辑。');
+block(m,'Constant','Calibration',[45 717 180 753],'Value','zeros(1,28)','OutDataTypeStr','single','SampleTime','0.001');
+block(m,'Outport','Packet',[440 727 470 743]);wire(m,'Calibration/1','Packet/1');
+block(m,'Inport','Applied',[595 727 625 743],'PortDimensions','27','SampleTime','0.001','OutDataTypeStr','single');
+add_block('simulink/Signal Attributes/Signal Conversion',[m '/Readback'],'ConversionOutput','Signal copy','Position',[735 715 780 755]);
+block(m,'Outport','Active',[955 727 985 743]);
+wire(m,'Applied/1','Readback/1');wire(m,'Readback/1','Active/1');logsignal(m,'Readback','PARAM_FRAME');
 set_param([m '/Offline'],'ContentPreviewEnabled','off');
 set_param(m,'Location',[50 60 1220 800]);
 save_system(m,file);CMFOC_Project('load',m);save_system(m);
@@ -85,8 +114,8 @@ block(p,'Sum','Add',[395 112 435 158],'Inputs','++','IconShape','rectangular');
 wire(p,'Split/1','Scale/1');wire(p,'Split/2','Scale/2');wire(p,'Scale/1','Add/1');wire(p,'Split/3','Add/2');
 block(p,'Abs','Magnitude',[235 225 300 255]);wire(p,'Split/4','Magnitude/1');
 block(p,'Gain','Negative',[395 235 445 265],'Gain','single(-1)');wire(p,'Magnitude/1','Negative/1');
-add_block('simulink/Discontinuities/Saturation Dynamic',[p '/Clamp'],'Position',[530 92 610 198]);
-wire(p,'Magnitude/1','Clamp/1');wire(p,'Add/1','Clamp/2');wire(p,'Negative/1','Clamp/3');
+add_block('simulink/Discontinuities/Saturation Dynamic',[p '/Clamp'],'Position',[655 92 745 198]);
+wire(p,'Magnitude/1','Clamp/1');wire(p,'Negative/1','Clamp/3');
 block(p,'Mux','Frame',[850 80 855 600],'Inputs','4','DisplayOption','bar');
 block(p,'Goto','Send',[225 49 325 73],'GotoTag','TUNE','ShowName','off');
 wire(p,'Tune/1','Send/1');
@@ -95,7 +124,8 @@ add_block('simulink/Signal Routing/Selector',[p '/Echo'],'NumberOfDimensions','1
     'IndexMode','One-based','IndexOptionArray',{'Index vector (dialog)'},...
     'IndexParamArray',{'[1 2 3]'},'InputPortWidth','4','Position',[670 252 725 298]);
 wire(p,'Copy/1','Echo/1');wire(p,'Echo/1','Frame/2');
-wire(p,'Clamp/1','Frame/1');
+block(p,'Gain','Trim',[480 116 595 156],'Gain','Tune_Trim','BackgroundColor','lightBlue');
+wire(p,'Add/1','Trim/1');wire(p,'Trim/1','Clamp/2');wire(p,'Clamp/1','Frame/1');
 
 block(p,'Constant','Axis',[35 350 135 380],'Value','uint8(cfg.Axis)');
 block(p,'Constant','ADC Sim',[35 420 135 450],'Value','single([0 0 24])');

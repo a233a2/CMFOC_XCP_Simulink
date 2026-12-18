@@ -12,6 +12,24 @@
     },
     {
       "type": "Action",
+      "id": "cm31MonitorAction",
+      "text": "连接并运行",
+      "description": "连接已下载的独立诊断工程，不写入固件",
+      "command": "CMFOC_Action('Monitor')",
+      "commandType": "Script",
+      "icon": "cm31ExternalIcon"
+    },
+    {
+      "type": "Action",
+      "id": "cm31NewFOCAction",
+      "text": "新建虚拟 FOC",
+      "description": "创建独立的 Kinco 虚拟对拖台",
+      "command": "CMFOC_Action('NewFOC')",
+      "commandType": "Script",
+      "icon": "cm31ABZIcon"
+    },
+    {
+      "type": "Action",
       "id": "cm31TuneAction",
       "text": "应用参数",
       "description": "从当前 PreRUN 读取可调参数",

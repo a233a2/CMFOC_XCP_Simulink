@@ -1,5 +1,5 @@
 function CMFOC_Tune(m)
-% 在当前已连接的无驱动项目应用参数，忽略无关目录的 PreRUN。
+% 先校验所有参数，再发送快环参数组。四个普通命令仍独立写入。
 assert(strcmp(get_param(m,'SimulationStatus'),'running')&&strcmp(get_param(m,'ExtModeConnected'),'on'),...
     '请先连接并运行外部模式。');
 if strcmp(m,'CM31_M1_XCP')
@@ -7,14 +7,27 @@ if strcmp(m,'CM31_M1_XCP')
 end
 assert(strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请在 CMFOC 模型中操作。');
 folder=fileparts(get_param(m,'FileName'));
-cfg=CMFOC_Project('config',folder);
+[cfg,schema,values]=CMFOC_Project('config',folder);
 stamp=jsondecode(fileread(fullfile(folder,'.cm31',m,'stamp.json')));
 fields={'Reference','Gain','Bias','Limit'};
+if isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
 assert(stamp.noDrive && isequaln(rmfield(cfg,[fields {'Port'}]),rmfield(stamp.cfg,fields)),...
-    '硬件配置已改变。请停止并重新构建。');
+    '硬件配置或电机对象已改变。请停止并重新构建。');
+if isfield(stamp,'schema')||~isempty(values)
+    assert(isfield(stamp,'schema')&&isequaln(schema,stamp.schema),'参数名称或上下限变化，请先重新构建。');
+end
+if ~isempty(values)
+    persistent seq
+    if isempty(seq),seq=0;end
+    seq=mod(seq,16777215)+1;
+    [frame,keys]=CMFOC_Packet(schema,values,stamp.id,seq);
+    set_param([m '/Calibration'],'Value',mat2str(double(frame),17));
+    fprintf('请求序号 %d。请核对 PARAM_FRAME 前三项 [1 %d %d]，后续各项如下\n',seq,stamp.id,seq);
+    for i=1:numel(keys),fprintf('  %2d    %s = %.8g\n',i+3,keys{i},values(i));end
+end
 for i=1:numel(fields)
     name=fields{i};
     set_param([m '/' name],'Value',sprintf('%.17g',cfg.(name)));
 end
-disp('已依次请求四个值。在 BOARD_FRAME 检查算法输出与参数回读。');
+disp('四个顶层指令已分别请求，请在 BOARD_FRAME 检查反馈。');
 end

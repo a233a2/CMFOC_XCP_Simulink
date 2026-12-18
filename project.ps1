@@ -26,6 +26,7 @@ try {
  @"
 #include "$Name.h"
 #define XCP_MODEL ${Name}_M
+#define PROJECT_PARAMS ${Name}_P
 #define PROJECT_INPUT ${Name}_U
 #define OUT ${Name}_Y
 #define PROJECT_STEP ${Name}_step

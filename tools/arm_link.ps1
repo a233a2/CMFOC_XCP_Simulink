@@ -25,7 +25,7 @@
     if($seen[$leaf]){throw "Duplicate source $leaf"}
     $seen[$leaf]=$true
     $obj="$out/obj/$leaf.o"
-    $meta=if($ProjectMode){if($leaf -eq "CM31_Task.c" -or $leaf -eq "task.c"){$task}else{$top}}elseif($leaf -eq "CM31_Read.c"){$readIO}elseif($leaf -eq "CM31_Write.c"){$writeIO}elseif($leaf -eq "CM31_M1_SMO.c"){$s1}elseif($leaf -eq "CM31_M2_SMO.c"){$s2}elseif ($leaf -in 'CM31_M2_FOC.c','load_axis.c'){$m2}elseif ($leaf -in 'CM31_M1_FOC.c','axis.c'){$foc}else{$top}
+    $meta=if($ProjectMode){if($leaf -like "CM31_Task*.c" -or $leaf -eq "task.c"){$task}else{$top}}elseif($leaf -eq "CM31_Read.c"){$readIO}elseif($leaf -eq "CM31_Write.c"){$writeIO}elseif($leaf -eq "CM31_M1_SMO.c"){$s1}elseif($leaf -eq "CM31_M2_SMO.c"){$s2}elseif ($leaf -in 'CM31_M2_FOC.c','load_axis.c'){$m2}elseif ($leaf -in 'CM31_M1_FOC.c','axis.c'){$foc}else{$top}
     $args1=$base+@($meta.defines | Where-Object {$_ -notmatch '^-D(ON_TARGET_WAIT_FOR_START|HAVESTDIO|XCP_EXTMODE_RUN_BACKGROUND_FLUSH)(=|$)'})
     $args1+=@($meta.includes | ForEach-Object {"-I$_"})
     if($leaf -like '*.c'){$args1+='-std=c11'}

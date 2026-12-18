@@ -1,12 +1,14 @@
-function out=CMFOC_Project(action,m,gcc)
+function [out,schema,values]=CMFOC_Project(action,m,gcc)
 % 独立模型入口。生成目录位于用户项目的 .cm31 内。
 out=[];
 if nargin<2,m=bdroot;end
 m=char(m);root=fileparts(mfilename('fullpath'));
 if strcmp(action,'config')
-    run(fullfile(m,'PreRUN.m'));
+    [schema,values,cfg]=CMFOC_Parameters(m,nargin>2&&isequal(gcc,true));
     assert(ischar(cfg.Port)&&isrow(cfg.Port)&&~isempty(regexp(cfg.Port,'^COM[1-9][0-9]*$','once')));
-    for key={'Axis','Baud','FastHz','PwmHz','DeadtimeNs','Reference','Gain','Bias','Limit'}
+    fields={'Reference','Gain','Bias','Limit'};
+    if isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
+    for key=[{'Axis','Baud','FastHz','PwmHz','DeadtimeNs'} fields]
         validateattributes(cfg.(key{1}),{'double'},{'real','scalar','finite','>=',-realmax('single'),'<=',realmax('single')});
     end
     assert(ismember(cfg.Axis,[1 2])&&cfg.Baud==6000000&&ismember(cfg.PwmHz,[10000 20000])&&...
@@ -16,11 +18,12 @@ if strcmp(action,'config')
 end
 assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
 file=get_param(m,'FileName');folder=fileparts(file);
-cfg=CMFOC_Project('config',folder);
+[cfg,schema,~]=CMFOC_Project('config',folder,~strcmp(action,'check'));
 b=fullfile(folder,'.cm31',m);
 elf=fullfile(b,[m '.elf']);
+if isfield(cfg,'Motor') && ~strcmp(action,'check'),assignin('base','FOC',cfg.Motor);end
 if strcmp(action,'sync') && strcmp(get_param(m,'SimulationMode'),'external')
-    verify(m,b,cfg,file,root);return
+    verify(m,b,cfg,file,root,schema);return
 end
 assert(ismember(action,{'load','check','build','external','normal','sync'}),'不支持的工程操作');
 wasDirty=strcmp(get_param(m,'Dirty'),'on');
@@ -46,12 +49,12 @@ Simulink.fileGenControl('set','CacheFolder',fullfile(b,'cache'),'CodeGenFolder',
 args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(strrep(elf,'\','/'),'''',''''''));
 set_param(m,'ExtModeMexArgs',args);
 if ~wasDirty,set_param(m,'Dirty','off');end
-if strcmp(action,'check'),verify(m,b,cfg,file,root);disp('PROJECT CHECK PASS | no target access');return,end
+if strcmp(action,'check'),verify(m,b,cfg,file,root,schema);disp('PROJECT CHECK PASS | no target access');return,end
 if strcmp(action,'build')
     assert(nargin==3&&isfile(fullfile(gcc,'bin','arm-none-eabi-gcc.exe')),'请提供 Arm GCC 根目录。');
 end
 external=ismember(action,{'external','build'});
-if strcmp(action,'external'),verify(m,b,cfg,file,root);end
+if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
 if external
     set_param([m '/Offline'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off');
@@ -83,6 +86,8 @@ for name={task,m}
     meta=struct('sources',src,'includes',inc,'defines',string(info.getDefines()));
     writelines(jsonencode(meta),fullfile(b,[model '.json']));
 end
+addpath(fullfile(root,'tools'));
+id=cm31_parameter_header(b,m,schema);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
 old=pwd;back=onCleanup(@()cd(old));cd(root);
 keys={'CM31_ARM_ROOT','CM31_PROJECT','CM31_NAME'};
@@ -90,7 +95,7 @@ values={char(gcc),b,m};previous=cellfun(@getenv,keys,'UniformOutput',false);
 env=onCleanup(@()setvars(keys,previous));setvars(keys,values);
 status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
 assert(status==0,'独立固件编译失败。');
-stamp=hashes(m,b,cfg,file,root);
+stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;
 writelines(jsonencode(stamp),fullfile(b,'stamp.json'));
 disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);
 end
@@ -106,8 +111,16 @@ function h=hashes(m,b,cfg,file,root)
 h=struct('noDrive',true,'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
     'cfg',rmfield(cfg,'Port'),'elf',CMFOC_Hash(fullfile(b,[m '.elf'])),'hex',CMFOC_Hash(fullfile(b,[m '.hex'])));
 end
-function verify(m,b,cfg,file,root)
+function verify(m,b,cfg,file,root,schema)
 stamp=fullfile(b,'stamp.json');
-assert(isfile(stamp)&&isequaln(jsondecode(fileread(stamp)),hashes(m,b,cfg,file,root)),...
+assert(isfile(stamp),'请先构建独立固件。');
+saved=jsondecode(fileread(stamp));
+if isfield(saved,'schema')
+    assert(isequaln(saved.schema,schema),'参数名称或范围已修改，请重新构建。');
+    saved=rmfield(saved,{'schema','id'});
+else
+    assert(isempty(fieldnames(schema)),'旧项目需要更新模板。');
+end
+assert(isequaln(saved,hashes(m,b,cfg,file,root)),...
     '模型、参数或构建产物未匹配，请保存后重新构建。');
 end

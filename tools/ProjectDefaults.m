@@ -9,3 +9,6 @@ cfg.Reference = 2;        % 在线参考值
 cfg.Gain = 3;             % 在线比例增益
 cfg.Bias = 1;             % 在线偏置
 cfg.Limit = 10;           % 在线对称限幅
+
+%% 快环具名参数。用 Tune_ 前缀，在 Fast 的 Gain 等模块中直接填写变量名。
+Tune_Trim = CMFOC_Param(1,0,2);   % 输出微调 [倍]，默认 1，允许 0～2

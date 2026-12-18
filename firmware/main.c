@@ -4,6 +4,14 @@
 #include "cm31_as5600.h"
 #ifdef CM31_PROJECT
 #include "project_model.h"
+#include "cm31_params.h"
+#if CM31_COUNT > 0
+#include <string.h>
+_Static_assert(sizeof(PROJECT_INPUT.Applied)==27*sizeof(float),"Applied width");
+_Static_assert(sizeof(OUT.Packet)==28*sizeof(float),"Packet width");
+void project_calibrate(const float *packet);
+void project_feedback(float *v);
+#endif
 _Static_assert(sizeof(PROJECT_INPUT.Board)==12*sizeof(float),"Board width");
 _Static_assert(sizeof(OUT.Request)==4*sizeof(float),"Request width");
 #else
@@ -50,10 +58,16 @@ static void service(void)
     daq_time=rtmGetT(XCP_MODEL);
 #ifdef CM31_PROJECT
     axis_snapshot(PROJECT_INPUT.Board);
+#if CM31_COUNT > 0
+    project_feedback(PROJECT_INPUT.Applied);
+#endif
     cm31_as_window(true);
     PROJECT_STEP();
     cm31_as_close();
     project_request(OUT.Request);
+#if CM31_COUNT > 0
+    project_calibrate(OUT.Packet);
+#endif
 #else
     float *v=CM31_M1_XCP_U.Board;
     axis_snapshot(v);
@@ -98,6 +112,9 @@ int main(void)
         bsp_led_off();
 #ifdef CM31_PROJECT
         PROJECT_INIT();
+#if CM31_COUNT > 0
+        memset(PROJECT_PARAMS.Calibration_Value,0,sizeof PROJECT_PARAMS.Calibration_Value);
+#endif
         project_start();
 #else
         PARAM.LED2_Value=0;PARAM.ASPort_Value=0;
