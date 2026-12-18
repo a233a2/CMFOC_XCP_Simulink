@@ -5,12 +5,12 @@ CMFOC_Project('verify',m);
 folder=fileparts(get_param(m,'FileName'));
 root=fileparts(mfilename('fullpath'));
 ocd=toolFolder('openocd','openocd.exe','选择 OpenOCD 根目录');
-if isempty(ocd),return,end
+if isempty(ocd),CMFOC_CancelNative(m);return,end
 b=fullfile(folder,'.cm31',m);
 hex=fullfile(b,[m '.hex']);
 digest=CMFOC_Hash(hex);
 msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
-if ~strcmp(questdlg(msg,'CMFOC 3.1','烧录','取消','取消'),'烧录'),return,end
+if ~strcmp(questdlg(msg,'CMFOC 3.1','烧录','取消','取消'),'烧录'),CMFOC_CancelNative(m);return,end
 CMFOC_Project('verify',m);
 old=pwd;back=onCleanup(@()cd(old));cd(root);
 keys={'CM31_OCD_ROOT','CM31_HEX','CM31_SHA'};

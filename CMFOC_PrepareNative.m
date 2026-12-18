@@ -11,6 +11,7 @@ set_param(m,'Toolchain',tc,'GenCodeOnly','off','GenerateMakefile','on',...
     'PostCodeGenCommand',sprintf('CMFOC_NativeBuild(buildInfo,''%s'');',m),...
     'HardwareConnection','TargetConnection-External Mode Connection','ExtModeMexArgs',args);
 assert(strcmp(get_param(m,'ExtModeMexFile'),'ext_xcp') && strcmp(get_param(m,'ExtMode'),'on'));
+if nargin==5 && strcmp(phase,'register'),return,end
 if nargin==5
     assert(strcmp(phase,'activate'));
     set_param([m '/Offline'],'Commented','on');

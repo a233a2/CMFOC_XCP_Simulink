@@ -19,7 +19,7 @@ end
 assert(found && strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic'));
 oneclick_smoke(m);
 CMFOC_Project('normal',m);
-assert(strcmp(get_param(m,'GenCodeOnly'),'on')&&get_param(m,'ExtModeTransport')==3);
+assert(strcmp(get_param(m,'SimulationMode'),'normal') && strcmp(get_param(m,'ExtModeConnected'),'off'));
 r=sim(m);v=r.logsout.getElement('SIM_FRAME').Values.Data;
 assert(v(end,1)==7);
 disp('NATIVE BASIC RESTORE PASS');

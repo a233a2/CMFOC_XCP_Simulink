@@ -1,12 +1,12 @@
 # Simulink 原生 Monitor & Tune · R2024b
 
-Beta 9 支持从独立工程进入 Simulink 的 Run on Custom Hardware 应用。只用于禁止驱动的诊断工程，虚拟电机不会驱动桥臂。此流程与 Kinco ABZ / SMO 共用固件分开。
+Beta 10 支持从独立工程进入 Simulink 的 Run on Custom Hardware 应用。只用于禁止驱动的诊断工程，虚拟电机不会驱动桥臂。此流程与 Kinco ABZ / SMO 共用固件分开。
 
 ## 环境
 
 1. 在 Windows 上安装 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。按[支持包安装步骤](../README.md)配置 CMFOC，切换版本建议重启 MATLAB。
 2. 在 MATLAB 命令窗口执行下式，应返回 1。如果缺少工具链，请通过附加功能管理器安装含 GNU Arm 编译器的 Embedded Coder Support Package for ARM Cortex-M Processors。仅安装独立 Arm GCC 不能保证在 MATLAB 注册工具链。
-3. 离线验证到“准备原生模式”即可。实际下载还需要 OpenOCD、DAPLink 和项目对应的 CH343 串口。
+3. 只做仿真时使用 Normal。如需离线检查构建，可以点“准备原生模式”而不下载。实际下载还需要 OpenOCD、DAPLink 和项目对应的 CH343 串口。
 
 ```matlab
 any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
@@ -15,10 +15,16 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 ## 从虚拟电机开始
 
 1. 选择 **CMFOC 3.1 → 新建虚拟 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。先在 Normal 中确认 SIM_FRAME 的转速曲线。
-2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。选择 **CMFOC 3.1 → 准备原生模式**。等待命令窗口出现 NATIVE READY。此步在当前 MATLAB 会话中注册诊断板卡并生成模型专用固件，不调用下载器。
-3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31 XCP Diagnostic**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。首次准备以及更改算法、模型或硬件配置后都需要执行第 2 步。
-4. **以下为待上板验证的流程。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告启动中止。
+2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。保存脚本和模型。支持包在当前会话注册诊断板卡。打开模型和普通 Normal 仿真均不构建固件。
+3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31 XCP Diagnostic**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。可以直接使用原生按钮，手动“准备原生模式”保留为排查入口。
+4. **下载确认之后的流程待上板验证。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。
 5. 连接完成后再观察 BOARD_FRAME。按[六项 PI 操作说明](TUNING.md)修改和核对 PARAM_FRAME。停止并断开后，选 **CMFOC 3.1 → Normal** 回到离线编辑状态。请在 Normal 下保存算法，避免把临时部署配置写进 SLX。
+
+## 第二次实验
+
+- 在同一已打开的工程中重复点击，准备阶段会核对 SLX、库、配置、参数表、具名参数值、ELF 与 HEX。匹配时复用上次构建，原生工具链仍会执行自己的检查。修改串口只需保存 PreRUN.m。改动算法请先回到 Normal 并保存。
+- 调试驱动源码、改动包含文件、修改快环依赖的自定义工作区变量时，选择 **CMFOC 3.1 → 准备原生模式** 强制准备。缓存只追踪支持包约定的参数，不分析任意外部依赖。
+- 如果打开模型后没有显示诊断板卡，请检查 MATLAB 版本和工具链。切换支持包目录后重启 MATLAB，并重新按安装步骤配置。旧工程已有的“连接并运行”仍可使用。
 
 ## 常见提示
 

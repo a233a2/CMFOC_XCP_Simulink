@@ -1,5 +1,9 @@
 # 版本定位
 
+## Hardware 2.0.0-beta.10 · 2026-12-18
+
+独立工程保持 Normal 打开。点击原生 Monitor & Tune 时自动准备，保存 PreRUN 后刷新串口，支持同会话校验复用和取消下载后恢复 Normal。仅验证到自动取消确认，未上板。预编译附件仍为 Kinco 禁止驱动诊断版。[操作说明](docs/NATIVE.md)
+
 ## Hardware 2.0.0-beta.9 · 2026-12-18
 
 独立模型接入 R2024b Run on Custom Hardware。新增会话板卡注册、GNU Arm 原生构建及部署前一致性校验。Monitor & Tune 原生回调已离线测试到下载确认并取消。禁止驱动，未上板。Kinco 双例程沿用 Beta 8 诊断镜像。详见[原生模式](docs/NATIVE.md)。

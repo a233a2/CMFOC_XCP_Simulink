@@ -100,7 +100,7 @@ block(m,'Outport','Active',[955 727 985 743]);
 wire(m,'Applied/1','Readback/1');wire(m,'Readback/1','Active/1');logsignal(m,'Readback','PARAM_FRAME');
 set_param([m '/Offline'],'ContentPreviewEnabled','off');
 set_param(m,'Location',[50 60 1220 800]);
-save_system(m,file);CMFOC_Project('load',m);save_system(m);
+save_system(m,file);CMFOC_Project('load',m);
 open_system(m);
 end
 

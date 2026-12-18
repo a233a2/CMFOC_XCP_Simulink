@@ -18,11 +18,16 @@ if strcmp(action,'config')
 end
 assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
 file=get_param(m,'FileName');folder=fileparts(file);
-[cfg,schema,~]=CMFOC_Project('config',folder,~ismember(action,{'check','verify'}));
+[cfg,schema,tunable]=CMFOC_Project('config',folder,~ismember(action,{'check','verify'}));
 b=fullfile(folder,'.cm31',m);
 elf=fullfile(b,[m '.elf']);
 args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(strrep(elf,'\','/'),'''',''''''));
 if isfield(cfg,'Motor') && ~ismember(action,{'check','verify'}),assignin('base','FOC',cfg.Motor);end
+obj=get_param(m,'Object');
+if isappdata(obj,'CM31Failure') && (strcmp(action,'verify') || ...
+        (strcmp(action,'sync') && strcmp(get_param(m,'SimulationMode'),'external')))
+    rethrow(getappdata(obj,'CM31Failure'));
+end
 if strcmp(action,'verify')
     assert(strcmp(get_param(m,'ExtModeConnected'),'off'),'请先断开已有 XCP 连接。');
     if strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
@@ -66,6 +71,26 @@ if strcmp(action,'build')
     assert(nargin==3&&isfile(fullfile(gcc,'bin','arm-none-eabi-gcc.exe')),'请提供 Arm GCC 根目录。');
 end
 native=strcmp(action,'native');
+if native && isappdata(obj,'CM31Preparing') && isappdata(obj,'CM31LastNative')
+    % 仅在当前打开的模型内复用。端口独立刷新，算法和参数必须保持匹配。
+    last=getappdata(obj,'CM31LastNative');
+    if isequal(tunable,last.values) && strcmp(file,last.file) && isfile(fullfile(b,'stamp.json')) && ...
+            strcmp(last.digest,CMFOC_Hash(fullfile(b,'stamp.json')))
+        valid=false;
+        try
+            verify(m,b,cfg,file,root,schema);
+            valid=strcmp(CMFOC_Hash(elf),CMFOC_Hash(fullfile(b,'generated',[m '.elf'])));
+        catch
+            % 模型、参数或生成物有变，走完整构建。
+        end
+        if valid
+            CMFOC_PrepareNative(m,b,cfg,args,'activate');
+            if isappdata(obj,'CM31Failure'),rmappdata(obj,'CM31Failure');end
+            disp('CMFOC REUSE VERIFIED NATIVE BUILD');
+            return
+        end
+    end
+end
 if ismember(action,{'normal','build','external','native'}) && strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
     set_param(m,'SimulationMode','normal','HardwareBoard','CMFOC31','GenCodeOnly','on',...
         'PostCodeGenCommand','','Toolchain','Automatically locate an installed toolchain');
@@ -80,6 +105,9 @@ if external
 else
     set_param([m '/Offline'],'Commented','off');
     set_param(m,'SimulationMode','normal','FixedStep','1/cfg.FastHz','StopTime','1','ReturnWorkspaceOutputs','on');
+end
+if ismember(action,{'normal','load'}) && ~isappdata(get_param(m,'Object'),'CM31Preparing')
+    CMFOC_AutoNative(m,cfg,args);
 end
 if strcmp(action,'external'),set_param(m,'SimulationMode','external','Dirty','off');return,end
 if ~wasDirty,set_param(m,'Dirty','off');end
@@ -122,6 +150,9 @@ end
 stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;
 writelines(jsonencode(stamp),fullfile(b,'stamp.json'));
 if native
+    if isappdata(obj,'CM31Failure'),rmappdata(obj,'CM31Failure');end
+    setappdata(obj,'CM31LastNative',struct('file',file,'values',tunable,...
+        'digest',CMFOC_Hash(fullfile(b,'stamp.json'))));
     clear cleanup
     CMFOC_PrepareNative(m,b,cfg,args,'activate');
 end
