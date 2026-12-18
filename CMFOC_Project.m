@@ -18,16 +18,29 @@ if strcmp(action,'config')
 end
 assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
 file=get_param(m,'FileName');folder=fileparts(file);
-[cfg,schema,~]=CMFOC_Project('config',folder,~strcmp(action,'check'));
+[cfg,schema,~]=CMFOC_Project('config',folder,~ismember(action,{'check','verify'}));
 b=fullfile(folder,'.cm31',m);
 elf=fullfile(b,[m '.elf']);
-if isfield(cfg,'Motor') && ~strcmp(action,'check'),assignin('base','FOC',cfg.Motor);end
+args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(strrep(elf,'\','/'),'''',''''''));
+if isfield(cfg,'Motor') && ~ismember(action,{'check','verify'}),assignin('base','FOC',cfg.Motor);end
+if strcmp(action,'verify')
+    assert(strcmp(get_param(m,'ExtModeConnected'),'off'),'请先断开已有 XCP 连接。');
+    if strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
+        assert(strcmp(get_param(m,'ExtModeMexArgs'),args) && ...
+            strcmp(get_param(m,'HardwareConnection'),'TargetConnection-External Mode Connection'),...
+            '串口或 ELF 连接信息已改变，请重新准备原生模式。');
+    else
+        assert(strcmp(get_param(m,'SimulationStatus'),'stopped'),'请先停止仿真。');
+    end
+    assert(strcmp(get_param(m,'Dirty'),'off'),'请先保存并重新准备原生工程。');
+    verify(m,b,cfg,file,root,schema);return
+end
 if strcmp(action,'sync') && strcmp(get_param(m,'SimulationMode'),'external')
     verify(m,b,cfg,file,root,schema);return
 end
-assert(ismember(action,{'load','check','build','external','normal','sync'}),'不支持的工程操作');
+assert(ismember(action,{'load','check','native','build','external','normal','sync'}),'不支持的工程操作');
 wasDirty=strcmp(get_param(m,'Dirty'),'on');
-if ismember(action,{'build','external','check'})
+if ismember(action,{'native','build','external','check'})
     assert(~wasDirty,'存在未保存的修改，请先保存模型。');
 end
 if strcmp(action,'load')
@@ -46,14 +59,20 @@ assert(strcmp(get_param(m,'SimulationStatus'),'stopped') && strcmp(get_param(m,'
 assignin('base','cfg',cfg);
 Simulink.fileGenControl('set','CacheFolder',fullfile(b,'cache'),'CodeGenFolder',fullfile(b,'generated'),...
     'CodeGenFolderStructure',Simulink.filegen.CodeGenFolderStructure.ModelSpecific,'createDir',true);
-args=sprintf('0, ''%s'', %d, ''%s''',cfg.Port,cfg.Baud,strrep(strrep(elf,'\','/'),'''',''''''));
 set_param(m,'ExtModeMexArgs',args);
 if ~wasDirty,set_param(m,'Dirty','off');end
 if strcmp(action,'check'),verify(m,b,cfg,file,root,schema);disp('PROJECT CHECK PASS | no target access');return,end
 if strcmp(action,'build')
     assert(nargin==3&&isfile(fullfile(gcc,'bin','arm-none-eabi-gcc.exe')),'请提供 Arm GCC 根目录。');
 end
-external=ismember(action,{'external','build'});
+native=strcmp(action,'native');
+if ismember(action,{'normal','build','external','native'}) && strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
+    set_param(m,'SimulationMode','normal','HardwareBoard','CMFOC31','GenCodeOnly','on',...
+        'PostCodeGenCommand','','Toolchain','Automatically locate an installed toolchain');
+    set_param(getActiveConfigSet(m),'ExtModeTransport',3);
+    set_param(m,'ExtModeMexArgs',args);
+end
+external=ismember(action,{'external','build','native'});
 if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
 if external
     set_param([m '/Offline'],'Commented','on');
@@ -64,7 +83,7 @@ else
 end
 if strcmp(action,'external'),set_param(m,'SimulationMode','external','Dirty','off');return,end
 if ~wasDirty,set_param(m,'Dirty','off');end
-if ~strcmp(action,'build'),return,end
+if ~native && ~strcmp(action,'build'),return,end
 
 original=get_param(m,'InitFcn');
 set_param(m,'SimulationMode','normal','InitFcn','');
@@ -77,7 +96,8 @@ set_param(task,'SystemTargetFile','ert.tlc','TargetLang','C','GenCodeOnly','on',
     'HardwareBoard','CMFOC31','TargetOS','BareBoardExample','StopTime','inf',...
     'DefaultParameterBehavior','Inlined','SignalLogging','off','GenerateSampleERTMain','on');
 Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
-for name={task,m}
+models={task,m};if native,models={task};end
+for name=models
     model=name{1};slbuild(model);
     dir=fullfile(b,'generated',[model '_ert_rtw']);
     info=load(fullfile(dir,'buildInfo.mat'),'buildInfo').buildInfo;
@@ -89,14 +109,22 @@ end
 addpath(fullfile(root,'tools'));
 id=cm31_parameter_header(b,m,schema);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
-old=pwd;back=onCleanup(@()cd(old));cd(root);
-keys={'CM31_ARM_ROOT','CM31_PROJECT','CM31_NAME'};
-values={char(gcc),b,m};previous=cellfun(@getenv,keys,'UniformOutput',false);
-env=onCleanup(@()setvars(keys,previous));setvars(keys,values);
-status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
-assert(status==0,'独立固件编译失败。');
+if native
+    CMFOC_PrepareNative(m,b,cfg,args);
+else
+    old=pwd;back=onCleanup(@()cd(old));cd(root);
+    keys={'CM31_ARM_ROOT','CM31_PROJECT','CM31_NAME'};
+    values={char(gcc),b,m};previous=cellfun(@getenv,keys,'UniformOutput',false);
+    env=onCleanup(@()setvars(keys,previous));setvars(keys,values);
+    status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
+    assert(status==0,'独立固件编译失败。');
+end
 stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;
 writelines(jsonencode(stamp),fullfile(b,'stamp.json'));
+if native
+    clear cleanup
+    CMFOC_PrepareNative(m,b,cfg,args,'activate');
+end
 disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);
 end
 function restore(m,original)

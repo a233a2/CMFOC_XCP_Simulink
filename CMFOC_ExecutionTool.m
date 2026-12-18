@@ -24,7 +24,7 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
             if isempty(self.Application),return,end
             [~,m]=fileparts(char(self.Application));
             if ~isempty(m)&&bdIsLoaded(m)&&strcmp(get_param(m,'ExtModeConnected'),'on')&&...
-                    strcmp(get_param(m,'Tag'),'CMFOC31Project')&&strcmpi(self.path(m),char(self.Application))
+                    strcmp(get_param(m,'Tag'),'CMFOC31Project')&&self.matches(m)
                 status=target.ApplicationStatus.Running;
             end
         end
@@ -33,15 +33,24 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
         function f=path(~,m)
             f=fullfile(fileparts(get_param(m,'FileName')),'.cm31',m,[m '.elf']);
         end
+        function yes=matches(self,m)
+            canonical=self.path(m);
+            file=char(self.Application);
+            native=fullfile(fileparts(canonical),'generated',[m '.elf']);
+            yes=strcmpi(file,canonical) || (strcmpi(file,native) && ...
+                strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic') && ...
+                isfile(native) && isfile(canonical) && strcmp(CMFOC_Hash(native),CMFOC_Hash(canonical)));
+        end
         function m=model(self)
             assert(~isempty(self.Application),'未指定 ELF。');
             [~,m]=fileparts(char(self.Application));
             assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project')&&...
-                strcmpi(self.path(m),char(self.Application)),'仅支持已打开且匹配的独立诊断项目。');
+                self.matches(m),'仅支持已打开且匹配的独立诊断项目。');
         end
         function m=checkedModel(self)
             m=self.model();
-            CMFOC_Project('check',m);
+            CMFOC_Project('verify',m);
+            fprintf('CMFOC verified %s\n',char(self.Application));
         end
     end
 end

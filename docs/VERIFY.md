@@ -1,4 +1,13 @@
-# 2.0.0-beta.8 · 验证记录
+# 2.0.0-beta.9 · 验证记录
+
+## Beta 9 原生 Monitor & Tune
+
+R2024b，独立 MotorLab 工程副本，使用不存在的 COM999999、空下载工具和自动取消的确认框。通过实际 DefaultHardwareBoardHandler.extModeOneclick 回调进入 GNU Arm 构建、TargetFrameworkLauncher、CMFOC_ExecutionTool.loadApplication 和 startApplication。回调进入确认框后按计划取消，未调用 OpenOCD。此项使用 R2024b 内部回调做测试，正式运行使用 MATLAB 硬件选项卡。
+
+- MotorLab 的禁止驱动版占用 Flash 35,428 B、RAM 33,016 B。回到 Normal 后重新仿真为 60.0000 rpm。
+- 统一等待主机启动的编译宏，固定启动汇编的中间文件名，避免再次链接时出现不同的 ELF 文件。保留对生成目录和工程目录的 ELF 一致性检查。
+- tests/native_project_smoke.m 从空目录新建基础模板并调用工具条命令。tests/oneclick_smoke.m 仅允许 COM999999 的测试副本。
+- 没有验证实际烧录、复位、串口握手、在线调参或桥臂。没有在 GUI 内手动逐项点击。
 
 ## Beta 8 独立工程验证
 

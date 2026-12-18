@@ -1,9 +1,9 @@
 function [board,connection]=CMFOC_Native(port)
-% R2024b 原生接口预览。仅构造对象，不持久注册，不探测板子。
+% R2024b 原生诊断板卡。仅构造对象，不持久注册，不探测板子。
 if nargin==0,port=CMFOC_Port;end
 assert(~isempty(regexp(port,'^COM[1-9][0-9]*$','once')));
 root=fileparts(mfilename('fullpath'));fw=fullfile(root,'firmware');
-board=target.create('Board','Name','CMFOC31 Diagnostic Preview',...
+board=target.create('Board','Name','CMFOC31 XCP Diagnostic',...
     'Processors',target.get('Processor','ARM Compatible-ARM Cortex-M'));
 svc=target.create('ExecutionService','Name','CM31 Diagnostic Launcher');
 api=target.create('APIImplementation','Name','CM31 DAPLink',...

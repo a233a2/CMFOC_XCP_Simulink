@@ -1,6 +1,6 @@
 # MotorLab · 在独立模型中调整双环 PI
 
-适用范围为 Beta 8 新建的独立工程。功率桥始终禁用。只需安装一次[支持包](../README.md)，每个实验独立保存一份 SLX 和 PreRUN.m。旧 Kinco 例程仍使用[原有参数接口](PROJECT.md)。
+适用范围为 Beta 8 起新建的独立工程。功率桥始终禁用。只需安装一次[支持包](../README.md)，每个实验独立保存一份 SLX 和 PreRUN.m。旧 Kinco 例程仍使用[原有参数接口](PROJECT.md)。
 
 ## 1　先在电脑运行
 
@@ -50,7 +50,7 @@ Tune_SpeedKp = CMFOC_Param(0.008,0,0.02);  % 当前值、下限、上限
 4. 对照 MATLAB 命令窗口和 SDI 的 PARAM_FRAME。第 1 路应为 1，第 2、3 路必须匹配本次参数表编号和请求序号，再核对第 4 路起按名称排序的各项实际值。四个顶层命令独立写入，另查 BOARD_FRAME。
 5. 状态 0 表示复位，−1 表示参数表不匹配，−2 表示序号或校验异常，−3 表示越界。持续异常时停止并检查工程、固件和通信，不要连续重发。新会话恢复编译值，需重新应用改动。
 
-工具条入口由支持包提供。CMFOC_Native 只在内存构造预览板卡、串口连接和执行服务。尚未持久注册或验证官方 Monitor & Tune 全流程。[MathWorks 外部模式连接接口](https://www.mathworks.com/help/rtw/ug/set-up-connectivity-between-simulink-and-target-hardware.html)
+上述步骤为已有连接流程。Beta 9 的原生硬件选项卡流程见[Monitor & Tune](NATIVE.md)。[MathWorks 外部模式连接接口](https://www.mathworks.com/help/rtw/ug/set-up-connectivity-between-simulink-and-target-hardware.html)
 
 ## 4　离线结果
 

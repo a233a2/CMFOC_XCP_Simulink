@@ -1,0 +1,35 @@
+function CMFOC_PrepareNative(m,b,cfg,args,phase)
+% 只注册当前会话。以 External Mode Connection 使用本项目的 XCP 参数。
+tc='GNU Tools for ARM Embedded Processors';
+assert(any(strcmp(coder.make.getToolchains,tc)),'请在 R2024b 安装 GNU Tools for ARM Embedded Processors。');
+board=CMFOC_Native(cfg.Port);
+if isempty(target.get('Board',board.Name))
+    target.add(board,'SuppressOutput',true);
+end
+set_param(m,'HardwareBoard',board.Name);
+set_param(m,'Toolchain',tc,'GenCodeOnly','off','GenerateMakefile','on',...
+    'PostCodeGenCommand',sprintf('CMFOC_NativeBuild(buildInfo,''%s'');',m),...
+    'HardwareConnection','TargetConnection-External Mode Connection','ExtModeMexArgs',args);
+assert(strcmp(get_param(m,'ExtModeMexFile'),'ext_xcp') && strcmp(get_param(m,'ExtMode'),'on'));
+if nargin==5
+    assert(strcmp(phase,'activate'));
+    set_param([m '/Offline'],'Commented','on');
+    set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off',...
+        'SimulationMode','external','Dirty','off');
+    fprintf('NATIVE READY | %s | %s | Run on Custom Hardware > Monitor & Tune\n',m,cfg.Port);
+    return
+end
+text=sprintf(['#define CM31_BAUD 6000000\n#define AXIS_INDEX %dU\n#define CARRIER %dU\n' ...
+    '#define TASK_HZ %dU\n#define DEAD_NS %dU'],cfg.Axis-1,cfg.PwmHz,cfg.FastHz,cfg.DeadtimeNs);
+writelines(string(text),fullfile(b,'cm31_config.h'));
+text=sprintf(['#include "%s.h"\n#define XCP_MODEL %s_M\n#define PROJECT_PARAMS %s_P\n' ...
+    '#define PROJECT_INPUT %s_U\n#define OUT %s_Y\n#define PROJECT_STEP %s_step\n' ...
+    '#define PROJECT_INIT %s_initialize\n#define PROJECT_END %s_terminate\n' ...
+    'void project_start(void);\nvoid project_request(const float *request);'],m,m,m,m,m,m,m,m);
+writelines(string(text),fullfile(b,'project_model.h'));
+slbuild(m,'ForceTopModelBuild',true);
+for suffix={'.elf','.hex'}
+    name=[m suffix{1}];
+    copyfile(fullfile(b,'generated',name),fullfile(b,name));
+end
+end

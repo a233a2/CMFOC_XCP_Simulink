@@ -1,5 +1,9 @@
 # 版本定位
 
+## Hardware 2.0.0-beta.9 · 2026-12-18
+
+独立模型接入 R2024b Run on Custom Hardware。新增会话板卡注册、GNU Arm 原生构建及部署前一致性校验。Monitor & Tune 原生回调已离线测试到下载确认并取消。禁止驱动，未上板。Kinco 双例程沿用 Beta 8 诊断镜像。详见[原生模式](docs/NATIVE.md)。
+
 ## Hardware 2.0.0-beta.8 · 2026-12-18
 
 新增独立虚拟 FOC、最多 24 个具名快环参数、成组校验和回读、独立连接入口及原生接口离线预检。保留 Beta 7 工程入口。只验证仿真和代码，未上板。详见[操作步骤](docs/TUNING.md)。

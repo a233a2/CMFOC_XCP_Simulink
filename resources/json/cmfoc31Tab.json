@@ -138,6 +138,15 @@
                   "action": "cm31MonitorAction"
                 }
               ]
+            },
+            {
+              "type": "Column",
+              "children": [
+                {
+                  "type": "PushButton",
+                  "action": "cm31NativeAction"
+                }
+              ]
             }
           ]
         }

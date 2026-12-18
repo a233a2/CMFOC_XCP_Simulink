@@ -1,0 +1,30 @@
+# Simulink 原生 Monitor & Tune · R2024b
+
+Beta 9 支持从独立工程进入 Simulink 的 Run on Custom Hardware 应用。只用于禁止驱动的诊断工程，虚拟电机不会驱动桥臂。此流程与 Kinco ABZ / SMO 共用固件分开。
+
+## 环境
+
+1. 在 Windows 上安装 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。按[支持包安装步骤](../README.md)配置 CMFOC，切换版本建议重启 MATLAB。
+2. 在 MATLAB 命令窗口执行下式，应返回 1。如果缺少工具链，请通过附加功能管理器安装含 GNU Arm 编译器的 Embedded Coder Support Package for ARM Cortex-M Processors。仅安装独立 Arm GCC 不能保证在 MATLAB 注册工具链。
+3. 离线验证到“准备原生模式”即可。实际下载还需要 OpenOCD、DAPLink 和项目对应的 CH343 串口。
+
+```matlab
+any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
+```
+
+## 从虚拟电机开始
+
+1. 选择 **CMFOC 3.1 → 新建虚拟 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。先在 Normal 中确认 SIM_FRAME 的转速曲线。
+2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。选择 **CMFOC 3.1 → 准备原生模式**。等待命令窗口出现 NATIVE READY。此步在当前 MATLAB 会话中注册诊断板卡并生成模型专用固件，不调用下载器。
+3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31 XCP Diagnostic**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。首次准备以及更改算法、模型或硬件配置后都需要执行第 2 步。
+4. **以下为待上板验证的流程。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告启动中止。
+5. 连接完成后再观察 BOARD_FRAME。按[六项 PI 操作说明](TUNING.md)修改和核对 PARAM_FRAME。停止并断开后，选 **CMFOC 3.1 → Normal** 回到离线编辑状态。请在 Normal 下保存算法，避免把临时部署配置写进 SLX。
+
+## 常见提示
+
+- **无法判断应用程序是否正在运行**。未连接时执行服务无法读取真实板端状态，返回 Unknown。不能据此判断板上固件或桥臂状态。
+- **文件不匹配**。重新打开原工程，保存修改，再执行“准备原生模式”。不要把发布附件中的 CM31_M1_XCP.hex 复制给独立工程。
+- **只需要重连**。已经下载同一版本时可使用 CMFOC 工具条“连接并运行”，避免重复下载。它走原有连接流程。
+- **编译时间较长**。准备阶段先生成 Fast，再由原生 GNU Arm 工具链编译 1 kHz 监控模型、快环、XCP 和板级驱动。Monitor & Tune 会自行检查是否需要重新构建。
+
+[MathWorks 外部模式连接说明](https://www.mathworks.com/help/rtw/ug/set-up-connectivity-between-simulink-and-target-hardware.html)

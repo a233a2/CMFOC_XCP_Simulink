@@ -171,6 +171,15 @@
       "id": "cm31DeployIcon",
       "icon16": "Deploy_16.png",
       "icon24": "Deploy_24.png"
+    },
+    {
+      "type": "Action",
+      "id": "cm31NativeAction",
+      "text": "准备原生模式",
+      "description": "构建独立诊断工程，然后在硬件选项卡使用监控并调节",
+      "command": "CMFOC_Action('Native')",
+      "commandType": "Script",
+      "icon": "cm31BuildIcon"
     }
   ]
 }

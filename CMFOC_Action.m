@@ -76,6 +76,8 @@ end
 function independent(action,m)
 folder=fileparts(get_param(m,'FileName'));
 switch action
+    case 'Native'
+        CMFOC_Project('native',m);
     case 'Config'
         edit(fullfile(folder,'PreRUN.m'));
     case {'Normal','External','Check'}
