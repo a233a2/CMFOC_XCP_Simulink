@@ -1,8 +1,8 @@
 function m=CMFOC_New(file,kind)
 % 创建独立的双速率 SLX 和参数脚本。不会连接目标，不覆盖已有文件。
 if nargin<2,kind='basic';end
-kind=validatestring(kind,{'basic','foc','deng'});
-deng=strcmp(kind,'deng');foc=deng||strcmp(kind,'foc');
+kind=validatestring(kind,{'basic','foc','deng','dual'});
+dual=strcmp(kind,'dual');deng=strcmp(kind,'deng');foc=dual||deng||strcmp(kind,'foc');
 if nargin==0||isempty(file)
     [f,d]=uiputfile('*.slx','在独立目录新建 CMFOC 模型','MyControl.slx');
     if isequal(f,0),m='';return,end
@@ -26,7 +26,9 @@ if foc && bdIsLoaded('CM31_M1_XCP')
         strcmp(get_param(src,'Dirty'),'off') && strcmp(get_param(src,'SimulationStatus'),'stopped') && ...
         strcmp(get_param(src,'ExtModeConnected'),'off'),'请先关闭其他例程，或保存并断开 ABZ 模型。');
 end
-if deng
+if dual
+    copyfile(fullfile(root,'tools','DualDefaults.m'),script);
+elseif deng
     copyfile(fullfile(root,'tools','DengDefaults.m'),script);
 elseif foc
     copyfile(fullfile(root,'tools','FocDefaults.m'),script);
@@ -48,6 +50,9 @@ set_param(getActiveConfigSet(m),'ExtModeTransport',3);
 set_param(m,'ExtModeArmWhenConnect','on','ExtModeLogAll','on','ExtModeTrigMode','normal',...
     'ExtModeSendContiguousSamples','off','SimulationMode','normal');
 load_system('CMFOC31_lib');
+if dual
+    cm31_dual(m,root);save_system(m,file);CMFOC_Project('load',m);open_system(m);return
+end
 note(m,24,16,[m '    |    CMFOC 3.1   ·   无驱动实验    /    双击 Fast 编辑控制算法']);
 note(m,24,75,'01    在线参数    ·    每 1 ms 将四个值送入快环，双击蓝色块改值');
 names={'Reference','Gain','Bias','Limit'};

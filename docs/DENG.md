@@ -4,7 +4,7 @@
 
 ## 运行单机负载实验
 
-1. 按 [README](../README.md) 注册支持包。用 R2024b 打开 [DengM1.slx](../Examples/DengM1/DengM1.slx)。另建项目可选 **CMFOC 3.1 → 新建 M1 单轴**，或执行 `CMFOC_New(fullfile(pwd,'Lab1','Motor1.slx'),'deng')`。每个目录单独保留一对 SLX 和 PreRUN.m。
+1. 按 [README](../README.md) 注册支持包。用 R2024b 打开 [DengM1.slx](../Examples/DengM1/DengM1.slx)。新项目请使用 [DualFOC](DUAL.md)。复现历史模板可执行 `CMFOC_New(fullfile(pwd,'Lab1','Motor1.slx'),'deng')`。每个目录单独保留一对 SLX 和 PreRUN.m。
 2. 查看 [PreRUN.m](../Examples/DengM1/PreRUN.m)。默认 7 极对，沿用旧样机的 7.8 Ω、4.25 mH 和 0.00550 Wb 等估值。Normal 不需要接板。修改后保存并重新运行，模型自动读取同目录脚本。蓝色常量若改成数字，恢复对应的 cfg 表达式才能再次跟随脚本。
 3. 选择 Normal，运行 1 秒。在数据检查器展开 SIM_FRAME，勾选第 4 路测速、第 2 路 Iq、第 3 路 Iq 给定、第 7 路故障。默认转速 300 rpm，0.4 s 加载，0.7 s 卸载。负载由 cfg.LoadNm 指定，FOC.LoadRiseMs 控制两侧斜坡，默认 15 ms，填 0 可测试突加。
 4. 点「打开 Fast 算法」查看采样与单转子 PMSM、J5 测速、斜坡与保护。双击「双环 FOC」查看图形化变换、速度 PI、电流 PI 和调制。速度环 1 kHz，电流环 20 kHz，模拟编码器每毫秒输出一次 12 位计数。

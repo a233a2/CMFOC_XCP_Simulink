@@ -15,15 +15,6 @@
               "children": [
                 {
                   "type": "PushButton",
-                  "action": "cm31NewAction"
-                }
-              ]
-            },
-            {
-              "type": "Column",
-              "children": [
-                {
-                  "type": "PushButton",
                   "action": "cm31NewFOCAction"
                 }
               ]
@@ -33,7 +24,7 @@
               "children": [
                 {
                   "type": "PushButton",
-                  "action": "cm31NewDengAction"
+                  "action": "cm31NewAction"
                 }
               ]
             },

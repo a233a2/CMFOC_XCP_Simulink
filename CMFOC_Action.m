@@ -2,8 +2,7 @@ function CMFOC_Action(action)
 % Simulink 工具条入口。Build 永不接触调试器，Deploy 另行确认。
 root=fileparts(mfilename('fullpath'));
 if strcmp(action,'New'),CMFOC_New;return,end
-if strcmp(action,'NewDeng'),CMFOC_New([],'deng');return,end
-if strcmp(action,'NewFOC'),CMFOC_New([],'foc');return,end
+if ismember(action,{'NewFOC','NewDeng'}),CMFOC_New([],'dual');return,end
 if strcmp(action,'Monitor'),CMFOC_Monitor(bdroot);return,end
 if ~ismember(action,{'Library','ABZ','SMO'}) && ~isempty(gcs) && ...
         strcmp(get_param(bdroot,'Tag'),'CMFOC31Project')

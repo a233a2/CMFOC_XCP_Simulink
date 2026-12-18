@@ -4,7 +4,7 @@
 
 ## 1　先在电脑运行
 
-关闭已打开的 Kinco 例程，在 Simulink 的 **CMFOC 3.1 → 新建虚拟 FOC** 选择空目录，命名为 MotorLab。也可以从支持包目录执行下行命令。
+关闭已打开的 Kinco 例程，新项目请使用 [DualFOC](DUAL.md)。复现历史模板可以从支持包目录执行下行命令。
 
 ```matlab
 CMFOC_New('D:\MyExperiments\MotorLab\MotorLab.slx','foc')

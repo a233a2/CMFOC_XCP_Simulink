@@ -16,7 +16,7 @@ for k=1:numel(actions.entries)
         evalin('base',a.command);found=true;break
     end
 end
-assert(found && strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic'));
+assert(found && strcmp(get_param(m,'HardwareBoard'),'CMFOC31'));
 oneclick_smoke(m);
 CMFOC_Project('normal',m);
 assert(strcmp(get_param(m,'SimulationMode'),'normal') && strcmp(get_param(m,'ExtModeConnected'),'off'));

@@ -34,7 +34,7 @@
 
 断电后对照板卡与模块原理图核对供电、共地、上拉和信号电平。不要按 ABZ 转接板线序接 I²C。传感器使用 7 位地址 0x36，驱动从 0x0B 连读磁场状态及原始角度，不写配置或 OTP。[AS5600 数据手册寄存器表](https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2021/11/Magnetic-Rotary-Position-Sensor-AS5600-Datasheet.pdf#page=18)
 
-使用匹配的 Beta 12 禁止驱动固件，进入 External，Mode、Lease、Load A 均保持 0。连接后将 AS Port 设为 1 或 2，在 SDI 查看 AS_FRAME。结束时 AS Port 改回 0，停止并断开。保留默认通道选择时，重新打开例程和新建会话均回到关闭状态。
+使用匹配的 Beta 13 禁止驱动固件，进入 External，Mode、Lease、Load A 均保持 0。连接后将 AS Port 设为 1 或 2，在 SDI 查看 AS_FRAME。结束时 AS Port 改回 0，停止并断开。保留默认通道选择时，重新打开例程和新建会话均回到关闭状态。
 
 - 只在采集模式且 PWM 位图为零时允许读传感器。前台 I²C 配置 200 kHz，采用 10 ms 轮询间隔，单次等待预算约 500 μs。20 kHz 电流中断不等待传感器。1 kHz 面板会重复上传最近一次读数。
 - 第 4 项为状态。32 表示磁场正常。0 表示未检测到磁铁。位 0x10 表示磁场偏弱，0x08 表示偏强。64 和 128 为本驱动诊断值，分别表示通信或输入异常、关闭或暂时没有可用样本。
@@ -74,7 +74,7 @@ rows = as5600_bench([1 2 1 2],2)
 
 ## 诊断版边界
 
-Beta 12 附件只允许 Mode 0 采集和 Mode 1 虚拟运行，Lease 与 Load A 保持零。两路桥臂 PWM 引脚配置为低电平 GPIO。请勿用工具条默认构建覆盖诊断固件。维护者需保留诊断限制时，在 PowerShell 7 中执行下列构建，替换为实际安装路径。
+Beta 13 附件只允许 Mode 0 采集和 Mode 1 虚拟运行，Lease 与 Load A 保持零。两路桥臂 PWM 引脚配置为低电平 GPIO。请勿用工具条默认构建覆盖诊断固件。维护者需保留诊断限制时，在 PowerShell 7 中执行下列构建，替换为实际安装路径。
 
 ```powershell
 ./build.ps1 -NoDrive -Matlab 'D:\MATLAB\R2024b\bin\matlab.exe' -GccRoot 'D:\tools\gcc_arm'

@@ -11,7 +11,7 @@ folder=fileparts(get_param(m,'FileName'));
 [cfg,schema,values]=CMFOC_Project('config',folder);
 stamp=jsondecode(fileread(fullfile(folder,'.cm31',m,'stamp.json')));
 fields={'Reference','Gain','Bias','Limit'};
-if isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
+if isfield(cfg,'LoadA'),fields={'Reference','LoadA','BusV'};elseif isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
 assert(stamp.noDrive && isequaln(rmfield(cfg,[fields {'Port'}]),rmfield(stamp.cfg,fields)),...
     '硬件配置或电机对象已改变。请停止并重新构建。');
 if isfield(stamp,'schema')||~isempty(values)
@@ -26,9 +26,10 @@ if ~isempty(values)
     fprintf('请求序号 %d。请核对 PARAM_FRAME 前三项 [1 %d %d]，后续各项如下\n',seq,stamp.id,seq);
     for i=1:numel(keys),fprintf('  %2d    %s = %.8g\n',i+3,keys{i},values(i));end
 end
+if isfield(cfg,'LoadA'),fields={'Reference','LoadA'};end
 for i=1:numel(fields)
     name=fields{i};
     set_param([m '/' name],'Value',sprintf('%.17g',cfg.(name)));
 end
-disp('四个顶层指令已分别请求，请在 BOARD_FRAME 检查反馈。');
+disp('顶层给定已分别请求，请在 BOARD_FRAME 检查反馈。');
 end

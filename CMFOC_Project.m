@@ -7,7 +7,7 @@ if strcmp(action,'config')
     [schema,values,cfg]=CMFOC_Parameters(m,nargin>2&&isequal(gcc,true));
     assert(ischar(cfg.Port)&&isrow(cfg.Port)&&~isempty(regexp(cfg.Port,'^COM[1-9][0-9]*$','once')));
     fields={'Reference','Gain','Bias','Limit'};
-    if isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
+    if isfield(cfg,'LoadA'),fields={'Reference','LoadA','BusV'};elseif isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
     for key=[{'Axis','Baud','FastHz','PwmHz','DeadtimeNs'} fields]
         validateattributes(cfg.(key{1}),{'double'},{'real','scalar','finite','>=',-realmax('single'),'<=',realmax('single')});
     end
@@ -30,7 +30,7 @@ if isappdata(obj,'CM31Failure') && (strcmp(action,'verify') || ...
 end
 if strcmp(action,'verify')
     assert(strcmp(get_param(m,'ExtModeConnected'),'off'),'请先断开已有 XCP 连接。');
-    if strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
+    if contains(get_param(m,'PostCodeGenCommand'),'CMFOC_NativeBuild')
         assert(strcmp(get_param(m,'ExtModeMexArgs'),args) && ...
             strcmp(get_param(m,'HardwareConnection'),'TargetConnection-External Mode Connection'),...
             '串口或 ELF 连接信息已改变，请重新准备原生模式。');
@@ -50,8 +50,7 @@ if ismember(action,{'native','build','external','check'})
 end
 if strcmp(action,'load')
     if isempty(target.get('Board','CMFOC31'))
-        processor=target.get('Processor','ARM Compatible-ARM Cortex-M');
-        target.add(target.create('Board','Name','CMFOC31','Processors',processor),'SuppressOutput',true);
+        target.add(CMFOC_Native(cfg.Port),'SuppressOutput',true);
     end
     CMFOC_Toolstrip;
     set_param(m,'HardwareBoard','CMFOC31');
@@ -91,20 +90,26 @@ if native && isappdata(obj,'CM31Preparing') && isappdata(obj,'CM31LastNative')
         end
     end
 end
-if ismember(action,{'normal','build','external','native'}) && strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic')
+if ismember(action,{'normal','build','external','native'}) && contains(get_param(m,'PostCodeGenCommand'),'CMFOC_NativeBuild')
     set_param(m,'SimulationMode','normal','HardwareBoard','CMFOC31','GenCodeOnly','on',...
         'PostCodeGenCommand','','Toolchain','Automatically locate an installed toolchain');
-    set_param(getActiveConfigSet(m),'ExtModeTransport',3);
+    % 统一 CMFOC31 的 XCP 传输由原生板卡定义。
     set_param(m,'ExtModeMexArgs',args);
 end
 external=ismember(action,{'external','build','native'});
+if external && ~isappdata(obj,'CM31NormalStop')
+    setappdata(obj,'CM31NormalStop',get_param(m,'StopTime'));
+elseif ~external && isappdata(obj,'CM31NormalStop')
+    set_param(m,'StopTime',getappdata(obj,'CM31NormalStop'));
+    rmappdata(obj,'CM31NormalStop');
+end
 if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
 if external
     set_param([m '/Offline'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off');
 else
     set_param([m '/Offline'],'Commented','off');
-    set_param(m,'SimulationMode','normal','FixedStep','1/cfg.FastHz','StopTime','1','ReturnWorkspaceOutputs','on');
+    set_param(m,'SimulationMode','normal','FixedStep','1/cfg.FastHz','ReturnWorkspaceOutputs','on');
 end
 if ismember(action,{'normal','load'}) && ~isappdata(get_param(m,'Object'),'CM31Preparing')
     CMFOC_AutoNative(m,cfg,args);

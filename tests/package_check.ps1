@@ -2,6 +2,9 @@ param([Parameter(Mandatory)][string]$Archive)
 $ErrorActionPreference='Stop'
 $dir=Join-Path $PSScriptRoot "../build/check-$([guid]::NewGuid())"
 Expand-Archive -LiteralPath $Archive -DestinationPath $dir
+$dual=@(Get-ChildItem "$dir/Examples/DualFOC" -Force -Name | Sort-Object)
+if(($dual -join ',') -ne 'DualFOC.slx,PreRUN.m'){throw 'Unexpected DualFOC files'}
+Write-Host 'PACKAGE PASS | DualFOC model and PreRUN'
 foreach($p in 'ABZ','SMO'){
     $folder=Join-Path $dir "Examples/$p"
     $names=@(Get-ChildItem -LiteralPath $folder -Force | Sort-Object Name | ForEach-Object Name)

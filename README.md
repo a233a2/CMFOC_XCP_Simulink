@@ -1,30 +1,37 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.12
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.13
 
-**独立模型开发 + 共享固件的两套 Kinco 例程。** 面向 Windows MATLAB R2024b 的项目级硬件支持包。注册 CMFOC31，支持 Normal 离线仿真和 XCP on Serial 外部模式。两个例程共享 GD32F527RM 驱动、通信、调度、构建与下载入口。
+**统一双电机控制框架**　M1 速度与电流双环，M2 制动电流环。切换 DengFOC、Kinco 或自定义参数只需编辑同目录 PreRUN.m。Windows MATLAB R2024b。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.12/CMFOC_Hardware_2.0.0-beta.12.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.13/CMFOC_Hardware_2.0.0-beta.13.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
-**Beta 12 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+**Beta 13 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
 
-## DengFOC 2208 单轴有感 FOC
+## 首选入口 · DualFOC
 
-打开 [DengM1.slx](Examples/DengM1/DengM1.slx)，在同目录 [PreRUN.m](Examples/DengM1/PreRUN.m) 修改电流限幅、过载和堵转参数。默认 Normal 运行单机加载仿真。独立固件仅采样 M1 和 J5 并计算控制量，不输出 PWM。详见[操作、故障码与负载曲线](docs/DENG.md)。
+准备 Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。解压完整包，在 MATLAB 进入包根目录，运行一次下面的安装命令。离线无需板卡。其他依赖见[原生模式](docs/NATIVE.md)。
+
+```matlab
+CMFOC_Install('COM10','dual')
+open_system(fullfile(pwd,'Examples','DualFOC','DualFOC.slx'))
+```
+
+之后只需 [DualFOC.slx](Examples/DualFOC/DualFOC.slx) 和 [PreRUN.m](Examples/DualFOC/PreRUN.m)。打开 M1 滑块，选择 Normal 运行，查看 SIM_FRAME。M2 默认关闭。新实验请选「新建双电机 FOC」。[开关、模型与参数图解](docs/DUAL.md)
+
+![DualFOC](docs/DualPanel.png)
+
+当前原生目标在板上计算虚拟双机，不输出桥臂 PWM。只完成离线仿真、ARM 构建和下载前取消验证。注册板卡统一为 CMFOC31。预编译附件不能给 DualFOC 使用。
 
 ## 使用原生 Monitor & Tune
 
 打开独立 SLX，配置同目录 PreRUN.m。保存修改，直接进入 **Apps → Run on Custom Hardware → Monitor & Tune**。模型默认打开为 Normal，点击原生按钮后才构建固件。R2024b 需安装 GNU Tools for ARM Embedded Processors。离线回归已运行到下载确认并取消。实际下载、串口连接、在线调参待实机验证。[原生模式操作与限制](docs/NATIVE.md)
 
-## 在 Simulink 里调双环 PI
+## 历史例程与基础诊断
 
-选择 **CMFOC 3.1 → 新建虚拟 FOC**，保存到空目录。运行 Normal，在 SDI 比较给定转速、虚拟轴速和 Iq。修改 PreRUN.m 中的六项 PI 可以重复仿真。独立固件提供成组写入和逐项回读接口。[调参步骤与离线曲线](docs/TUNING.md)
+以下流程保留旧工程兼容性。Beta 12 的 [DengM1](docs/DENG.md) 和早期 [MotorLab](docs/TUNING.md) 用于复现实验。新控制算法从 DualFOC 开始。
 
-![虚拟 FOC 生成代码离线回归](docs/Tuning.png)
+选择 **CMFOC 3.1 → 空白诊断工程**，在单独目录指定模型名，即可生成 SLX 与 PreRUN.m。默认 Normal 仿真，双击 Fast 修改算法。支持单轴 10 / 20 kHz ADC 中断、1 kHz 面板、独立 ARM 构建和在线参数接口。[完整步骤与调参说明](docs/PROJECT.md)
 
-## 新建自己的 SLX
-
-选择 **CMFOC 3.1 → 新建工程**，在单独目录指定模型名，即可生成 SLX 与 PreRUN.m。默认 Normal 仿真，双击 Fast 修改算法。支持单轴 10 / 20 kHz ADC 中断、1 kHz 面板、独立 ARM 构建和在线参数接口。[完整步骤与调参说明](docs/PROJECT.md)
-
-**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 12 只适配独立工程模板，任意空白 SLX 和 Kinco 共用固件仍不能使用此原生入口。
+**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 13 只适配独立工程模板，任意空白 SLX 和 Kinco 共用固件仍不能使用此原生入口。
 
 ![独立项目](docs/Project.png)
 
@@ -32,9 +39,9 @@
 
 在 CMFOC 3.1 → 硬件库中查找 Board ADC、Board ABZ、Board PWM、Board LED、Board AS5600。双击打开中文配置界面。Normal 使用仿真端口，生成代码通过 cm31_io.h 和 cm31_as5600.h 调用底层驱动。两套例程共用 20 kHz 读写入口，LED2 由外部模式模型直接控制。详见[驱动接口与限制](docs/DRIVERS.md)。
 
-**AS5600 离线体验**　打开任一例程，在 Normal 模式下将顶层左下角 AS Port 设为 1。运行后在 SDI 查看 AS_FRAME，默认仿真输入对应 90°。本版提供独立监视，尚未用于 FOC 闭环。升级请成套替换模型、库和固件，Beta 5 固件不能直接连接新版模型。
+**AS5600 离线体验**　打开任一旧 Kinco 例程，在 Normal 模式下将顶层左下角 AS Port 设为 1。运行后在 SDI 查看 AS_FRAME，默认仿真输入对应 90°。本版提供独立监视，尚未用于 FOC 闭环。升级请成套替换模型、库和固件，Beta 5 固件不能直接连接新版模型。
 
-## 1　安装一次
+## 1　完整安装旧 Kinco 例程
 
 准备 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。验证环境为 Update 6。无需安装 C2000 支持包。解压到可写的短路径，在 MATLAB 中进入含 CMFOC_Install.m 的目录。首次使用建议新开 MATLAB 会话。
 
@@ -45,7 +52,7 @@ CMFOC_Install('COM10')
 
 填 CH343 对应端口。也可不接板直接运行 `CMFOC_Install`，默认 COM10。出现 `INSTALL PASS` 后两套例程已配置。安装器不打开串口、烧录或使能电机。移动目录或更换电脑后重新安装。GitHub 的 Source code.zip 不含预编译附件，源码用户先运行 PowerShell 7 的 `./fetch.ps1`。
 
-## 2　日常只用两个文件
+## 2　旧 Kinco 例程操作
 
 | 例程 | 参数脚本 | 模型 |
 |---|---|---|

@@ -1,4 +1,8 @@
-# 2.0.0-beta.12 · 验证记录
+# 2.0.0-beta.13 · 验证记录
+
+## Beta 13 · 统一双机框架
+
+R2024b 的 tests/dual_foc_smoke 覆盖六组电机、联轴及开关组合与运行中加载、关断。DengFOC 和 Kinco 联轴工况均在 300 rpm 跟踪 −0.05 A。重开两个滑块绑定正确。Normal 3.25 s → 外部 inf → Normal 3.25 s。独立板卡 CMFOC31，旧 ABZ / SMO / ABZ 切换与轻量安装通过。DualFOC 独立与联轴配置均使用无效串口、模拟下载对话框完成 ARM 构建，在 OpenOCD 之前取消。此时 startApplication 失败符合预期。未下载、未进行实机实验。
 
 ## Beta 12 · M1 单路 AS5600
 

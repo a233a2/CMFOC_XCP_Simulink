@@ -13,7 +13,7 @@ end
 
 function prepare(obj)
 m=obj.Name;
-if isappdata(obj,'CM31Preparing') || ~strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic') || ...
+if isappdata(obj,'CM31Preparing') || ~strcmp(get_param(m,'HardwareBoard'),'CMFOC31') || ...
         ~strcmp(get_param(m,'SimulationStatus'),'stopped') || ~strcmp(get_param(m,'ExtModeConnected'),'off')
     return
 end

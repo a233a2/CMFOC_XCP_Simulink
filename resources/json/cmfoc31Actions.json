@@ -4,7 +4,7 @@
     {
       "type": "Action",
       "id": "cm31NewAction",
-      "text": "新建工程",
+      "text": "空白诊断工程",
       "description": "创建独立的无驱动工程",
       "command": "CMFOC_Action('New')",
       "commandType": "Script",
@@ -22,18 +22,9 @@
     {
       "type": "Action",
       "id": "cm31NewFOCAction",
-      "text": "新建虚拟 FOC",
-      "description": "创建独立的 Kinco 虚拟对拖台",
+      "text": "新建双电机 FOC",
+      "description": "统一模型 · M1 速度与电流双环，M2 制动电流环",
       "command": "CMFOC_Action('NewFOC')",
-      "commandType": "Script",
-      "icon": "cm31ABZIcon"
-    },
-    {
-      "type": "Action",
-      "id": "cm31NewDengAction",
-      "text": "新建 M1 单轴",
-      "description": "创建独立的 DengFOC 2208 单轴仿真与 J5 采样工程",
-      "command": "CMFOC_Action('NewDeng')",
       "commandType": "Script",
       "icon": "cm31ABZIcon"
     },

@@ -2,7 +2,7 @@ function oneclick_smoke(m)
 % 在一次性模型副本上运行。无效端口、空 OpenOCD 和自动拒绝的确认框。
 cfg=CMFOC_Project('config',fileparts(get_param(m,'FileName')));
 assert(strcmp(cfg.Port,'COM999999')&&any(contains(get_param(m,'ExtModeMexArgs'),{'''COM999999''','''COM999998'''})));
-assert(strcmp(get_param(m,'HardwareBoard'),'CMFOC31 XCP Diagnostic'));
+assert(strcmp(get_param(m,'HardwareBoard'),'CMFOC31'));
 assert(ismember(get_param(m,'SimulationMode'),{'normal','external'})&&strcmp(get_param(m,'ExtModeConnected'),'off'));
 folder=tempname;mkdir(folder);mkdir(fullfile(folder,'bin'));
 fclose(fopen(fullfile(folder,'bin','openocd.exe'),'w'));
