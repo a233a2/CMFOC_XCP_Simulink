@@ -4,7 +4,7 @@ m='CM31_M1_XCP';
 folder=fileparts(get_param(m,'FileName'));
 [~,name]=fileparts(folder);
 assert(strcmpi(folder,fullfile(fileparts(mfilename('fullpath')),'Examples',name)));
-assert(strcmp(get_param(m,'ExtModeConnected'),'on') && strcmp(get_param(m,'SimulationStatus'),'running'), ...
+assert(strcmp(get_param(m,'ExtModeConnected'),'on') && strcmp(get_param(m,'ExtModeTargetSimStatus'),'running'), ...
     '请先在外部模式连接并运行。');
 mode=str2double(get_param([m '/Mode'],'Value'));
 assert(ismember(mode,[0 1]),'运行中只允许虚拟模式更新速度 PI。');

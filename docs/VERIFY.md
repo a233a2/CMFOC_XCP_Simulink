@@ -1,4 +1,10 @@
-# 2.0.0-beta.10 · 验证记录
+# 2.0.0-beta.11 · 验证记录
+
+## Beta 11 · 禁止驱动诊断实测
+
+- CMFOC3.1，两个独立电机，I²C AS5600。使用预编译 ABZ 面板、CH343 和 6 Mbaud。Mode、Lease、Load A 保持 0。SWD 核对两路主输出关闭。无试转。
+- 一套编码器在 J5、J6 分别返回状态 32。另一套在两个端口均返回 64，交换后异常随外部组件移动。交换后的采集共 10,884 帧，最大帧间隔 1 ms，母线中位值 23.84 V。先前一段因 SDI 存储不足有 2.614 s 缺口，不计入连续性验证。
+- 主机 SimulationStatus 为 external，实际目标 ExtModeTargetSimStatus 为 running。修正状态判断后在采集模式回读算法 1、速度 Kp 0.014、Ki 0.36。此测试不包含电机带转或独立项目 Monitor & Tune 的实板下载。
 
 ## Beta 10 从 Normal 直接启动
 

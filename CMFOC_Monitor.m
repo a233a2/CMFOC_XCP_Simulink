@@ -17,12 +17,16 @@ try
     assert(strcmp(get_param(m,'ExtModeConnected'),'on'),'XCP 连接超时。');
     set_param(m,'SimulationCommand','start');
     timer=tic;
-    while ~strcmp(get_param(m,'SimulationStatus'),'running')&&toc(timer)<10,pause(.1);end
-    assert(strcmp(get_param(m,'SimulationStatus'),'running')&&strcmp(get_param(m,'ExtModeConnected'),'on'),...
+    while ~strcmp(get_param(m,'ExtModeTargetSimStatus'),'running')&&toc(timer)<10,pause(.1);end
+    assert(strcmp(get_param(m,'ExtModeTargetSimStatus'),'running')&&strcmp(get_param(m,'ExtModeConnected'),'on'),...
         '外部模式启动失败。');
 catch failure
     if strcmp(get_param(m,'ExtModeConnected'),'on')
-        try,set_param(m,'SimulationCommand','stop');catch,warning('停止请求失败，请手动断开。');end
+        try
+            set_param(m,'SimulationCommand','stop');
+        catch
+            warning('停止请求失败，请手动断开。');
+        end
     end
     rethrow(failure)
 end

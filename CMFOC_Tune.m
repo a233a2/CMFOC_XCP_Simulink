@@ -1,6 +1,7 @@
 function CMFOC_Tune(m)
+persistent seq
 % 先校验所有参数，再发送快环参数组。四个普通命令仍独立写入。
-assert(strcmp(get_param(m,'SimulationStatus'),'running')&&strcmp(get_param(m,'ExtModeConnected'),'on'),...
+assert(strcmp(get_param(m,'ExtModeTargetSimStatus'),'running')&&strcmp(get_param(m,'ExtModeConnected'),'on'),...
     '请先连接并运行外部模式。');
 if strcmp(m,'CM31_M1_XCP')
     CMFOC_Apply;return
@@ -17,7 +18,7 @@ if isfield(stamp,'schema')||~isempty(values)
     assert(isfield(stamp,'schema')&&isequaln(schema,stamp.schema),'参数名称或上下限变化，请先重新构建。');
 end
 if ~isempty(values)
-    persistent seq
+
     if isempty(seq),seq=0;end
     seq=mod(seq,16777215)+1;
     [frame,keys]=CMFOC_Packet(schema,values,stamp.id,seq);
