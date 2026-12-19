@@ -72,6 +72,7 @@ a.ClickFcn='open_system([bdroot ''/Offline/Fast''],''force'')';
 for q={panel,[panel '/Fast'],[panel '/Fast/M1 电流环'],[panel '/Fast/M2 力矩电流环']}
     set_param(q{1},'ContentPreviewEnabled','off');
 end
+cm31_dual_logging(m);
 set_param(m,'StopTime','2','Location',[45 55 1190 885],'ZoomFactor','FitSystem');
 end
 

@@ -16,6 +16,11 @@ if nargin==5
     assert(strcmp(phase,'activate'));
     obj=get_param(m,'Object');
     if ~isappdata(obj,'CM31NormalStop'),setappdata(obj,'CM31NormalStop',get_param(m,'StopTime'));end
+    if isfield(cfg,'LoadA')
+        for path={'/Snapshot','/Readback'}
+            ph=get_param([m path{1}],'PortHandles');set_param(ph.Outport,'DataLogging','on');
+        end
+    end
     set_param([m '/Offline'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off',...
         'SimulationMode','external','Dirty','off');

@@ -14,7 +14,7 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 
 ## 从虚拟电机开始
 
-1. 选择 **CMFOC 3.1 → 新建双电机 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。先在 Normal 中确认 SIM_FRAME 的转速曲线。
+1. 选择 **CMFOC 3.1 → 新建双电机 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。DualFOC 先在 Normal 中打开 M1，运行后点击「转速对比」。
 2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。保存脚本和模型。支持包在当前会话注册诊断板卡。打开模型和普通 Normal 仿真均不构建固件。
 3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。可以直接使用原生按钮，手动“准备原生模式”保留为排查入口。
 4. **下载确认之后的流程待上板验证。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。

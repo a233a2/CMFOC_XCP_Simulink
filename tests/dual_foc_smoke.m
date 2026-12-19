@@ -21,7 +21,7 @@ for row=[0 0 0 0;0 1 1 0;1 1 0 0;1 0 1 0;1 1 1 0;1 1 1 1]'
     if row(4),s=strrep(s,'''DengFOC2208''','''Kinco200W''');end
     writelines(strtrim(s),pr);
     for i=1:2,set_param(sprintf('%s/M%d_Enable',m,i),'Value',num2str(row(i)));end
-    r=sim(m);v=double(r.logsout.getElement('SIM_FRAME').Values.Data);
+    r=sim(m);v=signals(r);
     a=mean(v(end-500:end,:));
     assert(all(isfinite(v),'all')&&all(v(:,8)==0)&&abs(a(2)-300*row(1))<1);
     assert(abs(a(6)+.05*prod(row(1:3)))<.002);
@@ -37,8 +37,26 @@ for i=1:2
         'Before',num2str(2-i),'After',num2str(i-1),'SampleTime','0.001','OutDataTypeStr','single');
     add_line(m,[step '/1'],sprintf('Commands/%d',2*i-1));
 end
-r=sim(m);s=r.logsout.getElement('SIM_FRAME').Values;v=double(s.Data);t=s.Time;
+r=sim(m);[v,t]=signals(r);
 assert(all(v(t<.49,6)==0)&&abs(mean(v(t>1 & t<1.25,6))+.05)<.002);
 assert(all(v(t>1.31,[1 3 5 6 8])==0,'all'));
-disp('DUAL SWITCH PASS');
+names=CMFOC_WaveNames;
+sets={[1 2],[13 3 7],[5 6 1 2],[4 15]};
+for i=1:4
+    run=CMFOC_Waves(m,i,false);
+    for k=[1:8 13:15]
+        sig=run.getSignalsByName(names{k});
+        assert(isscalar(sig)&&sig.Checked==ismember(k,sets{i}));
+    end
+end
+disp('DUAL SWITCH AND SDI PASS');
+end
+function [v,t]=signals(r)
+names=CMFOC_WaveNames;v=[];
+for k=[1:8 13:15]
+    a=r.logsout.getElement(names{k}).Values;
+    if isempty(v),t=a.Time;v=zeros(numel(t),8);end
+    assert(isequal(a.Time,t));
+    if k<=8,v(:,k)=double(a.Data);end
+end
 end

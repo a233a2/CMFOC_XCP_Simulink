@@ -104,6 +104,13 @@ elseif ~external && isappdata(obj,'CM31NormalStop')
     rmappdata(obj,'CM31NormalStop');
 end
 if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
+if isfield(cfg,'LoadA')
+    for path={'/Snapshot','/Readback'}
+        ph=get_param([m path{1}],'PortHandles');
+        if external,flag='on';else,flag='off';end
+        set_param(ph.Outport,'DataLogging',flag);
+    end
+end
 if external
     set_param([m '/Offline'],'Commented','on');
     set_param(m,'FixedStep','0.001','StopTime','inf','ReturnWorkspaceOutputs','off');

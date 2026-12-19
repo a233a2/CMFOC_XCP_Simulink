@@ -1,5 +1,10 @@
 # 版本定位
 
+## Hardware 2.0.0-beta.14 · 2026-12-19
+
+- DualFOC 在 Normal 记录 11 路具名标量，替代 logsout 中的 SIM_FRAME。模型顶层提供转速、电流、加载、相电流与自由选图入口。
+- 外部模式保留 BOARD_FRAME 与 PARAM_FRAME。支持停止后在主机拆分命名，未做实机通信测试。
+
 ## Hardware 2.0.0-beta.13 · 2026-12-18
 
 - DualFOC 统一两路 FOC。顶层双开关和可点击的算法入口，M1 速度与电流双环，M2 单独制动电流环。两台 PMSM 可联轴，PreRUN 选择机型，开关默认关闭。

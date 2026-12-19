@@ -1,10 +1,10 @@
-# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.13
+# CMFOC 3.1 Hardware Support Package · 2.0.0-beta.14
 
 **统一双电机控制框架**　M1 速度与电流双环，M2 制动电流环。切换 DengFOC、Kinco 或自定义参数只需编辑同目录 PreRUN.m。Windows MATLAB R2024b。
 
-[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.13/CMFOC_Hardware_2.0.0-beta.13.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
+[下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0-beta.14/CMFOC_Hardware_2.0.0-beta.14.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)
 
-**Beta 13 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
+**Beta 14 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
 
 ## 首选入口 · DualFOC
 
@@ -15,7 +15,7 @@ CMFOC_Install('COM10','dual')
 open_system(fullfile(pwd,'Examples','DualFOC','DualFOC.slx'))
 ```
 
-之后只需 [DualFOC.slx](Examples/DualFOC/DualFOC.slx) 和 [PreRUN.m](Examples/DualFOC/PreRUN.m)。打开 M1 滑块，选择 Normal 运行，查看 SIM_FRAME。M2 默认关闭。新实验请选「新建双电机 FOC」。[开关、模型与参数图解](docs/DUAL.md)
+之后只需 [DualFOC.slx](Examples/DualFOC/DualFOC.slx) 和 [PreRUN.m](Examples/DualFOC/PreRUN.m)。打开 M1 滑块，选择 Normal 运行，点击模型中部「转速对比」查看仿真数据检查器中的中文曲线。M2 默认关闭。新实验请选「新建双电机 FOC」。[开关、模型与参数图解](docs/DUAL.md)
 
 ![DualFOC](docs/DualPanel.png)
 
@@ -31,7 +31,7 @@ open_system(fullfile(pwd,'Examples','DualFOC','DualFOC.slx'))
 
 选择 **CMFOC 3.1 → 空白诊断工程**，在单独目录指定模型名，即可生成 SLX 与 PreRUN.m。默认 Normal 仿真，双击 Fast 修改算法。支持单轴 10 / 20 kHz ADC 中断、1 kHz 面板、独立 ARM 构建和在线参数接口。[完整步骤与调参说明](docs/PROJECT.md)
 
-**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 13 只适配独立工程模板，任意空白 SLX 和 Kinco 共用固件仍不能使用此原生入口。
+**独立工程只构建禁止驱动版**，使用各自的 ELF 与 HEX。发布附件中的预编译固件只对应 ABZ / SMO 两个 Kinco 模型。Beta 14 只适配独立工程模板，任意空白 SLX 和 Kinco 共用固件仍不能使用此原生入口。
 
 ![独立项目](docs/Project.png)
 
