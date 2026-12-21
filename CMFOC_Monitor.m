@@ -6,6 +6,8 @@ assert(strcmp(get_param(m,'Tag'),'CMFOC31Project'),'仅适用于独立工程。'
 CMFOC_Project('external',m);
 folder=fileparts(get_param(m,'FileName'));
 cfg=CMFOC_Project('config',folder);
+stamp=jsondecode(fileread(fullfile(folder,'.cm31',m,'stamp.json')));
+assert(stamp.noDrive,'实机镜像使用专用台架流程。');
 if strcmp(mode,'check'),return,end
 msg=sprintf(['连接 %s，运行 %s。请确认板上已下载该工程的禁止驱动固件。\n' ...
     '如果不确定，请取消并先使用「构建并下载」。'],cfg.Port,m);

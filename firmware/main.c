@@ -114,6 +114,10 @@ int main(void)
         axis_off();
         bsp_led_off();
 #ifdef CM31_PROJECT
+#if defined(CM31_KINCO_BENCH) || defined(CM31_DUAL_VIRTUAL)
+        PROJECT_PARAMS.M1_Enable_Value=PROJECT_PARAMS.M2_Enable_Value=0;
+        memset(&XCP_MODEL->Timing,0,sizeof XCP_MODEL->Timing);
+#endif
         PROJECT_INIT();
 #if CM31_COUNT > 0
         memset(PROJECT_PARAMS.Calibration_Value,0,sizeof PROJECT_PARAMS.Calibration_Value);

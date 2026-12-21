@@ -1,6 +1,9 @@
 %% CMFOC31 · 同一份模型切换电机。保存后运行 Normal；实板改机型要重新构建。
 motor = 'DengFOC2208';               % 可选 DengFOC2208、Kinco200W、Custom
 coupled = false;                     % 两机机械联轴才填 true，独立电机保持 false
+% 仅限 Kinco ABZ 专用台架。普通 Monitor & Tune 保持以下两项关闭。
+% cfg.KincoBench = true;             % 实际 ADC 与 ABZ，配套设置 KincoDrive
+% cfg.KincoDrive = false;            % false 禁止输出。台架短测见 docs/KINCO.md
 cfg.Port = CMFOC_Port();             % 跟随安装端口，也可直接填 'COM10'
 cfg.Baud = 6000000;                  % 外部模式串口 [baud]
 cfg.Axis = 1;                        % M1 触发 ADC 快环

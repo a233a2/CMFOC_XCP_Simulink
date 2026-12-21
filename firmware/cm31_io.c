@@ -25,7 +25,9 @@ void cm31_sample(unsigned axis,const bsp_adc_sample_t *sample,uint32_t offset_u,
     read_channel=axis<2 ? (uint8_t)(axis+1) : 0;
 #ifdef CM31_PROJECT
     write_channel=read_channel;
+#ifndef CM31_KINCO_BENCH
     CM31_Task_step();
+#endif
     write_channel=0;
 #else
     CM31_Read_U.Channel=read_channel;

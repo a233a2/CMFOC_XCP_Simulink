@@ -4,9 +4,7 @@ CMFOC_Select(profile,true);
 cfg=CMFOC_Config(profile);
 assignin('base','FOC',rmfield(cfg,'Port'));
 helpers=fullfile(fileparts(fileparts(root)),'support',profile);
-if isempty(target.get('Board','CMFOC31'))
-    target.add(CMFOC_Native(cfg.Port),'SuppressOutput',true);
-end
+CMFOC_RegisterBoard(cfg.Port,false,m);
 % 单独记录 M1_FRAME 与十个 Scope，避免重复上传根输出和七个命令。
 set_param(m,'HardwareBoard','CMFOC31','SaveOutput','off');
 Simulink.fileGenControl('set','CacheFolder',fullfile(helpers,'build','cache'), ...

@@ -29,6 +29,7 @@ end
 if isfield(cfg,'LoadA'),fields={'Reference','LoadA'};end
 for i=1:numel(fields)
     name=fields{i};
+    if strcmp(name,'LoadA'),cfg.LoadA=double(single(cfg.LoadA));end
     set_param([m '/' name],'Value',sprintf('%.17g',cfg.(name)));
 end
 disp('顶层给定已分别请求，请在 BOARD_FRAME 检查反馈。');

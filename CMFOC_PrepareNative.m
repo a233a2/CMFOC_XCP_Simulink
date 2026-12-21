@@ -2,10 +2,7 @@ function CMFOC_PrepareNative(m,b,cfg,args,phase)
 % 只注册当前会话。以 External Mode Connection 使用本项目的 XCP 参数。
 tc='GNU Tools for ARM Embedded Processors';
 assert(any(strcmp(coder.make.getToolchains,tc)),'请在 R2024b 安装 GNU Tools for ARM Embedded Processors。');
-board=CMFOC_Native(cfg.Port);
-if isempty(target.get('Board',board.Name))
-    target.add(board,'SuppressOutput',true);
-end
+board=CMFOC_RegisterBoard(cfg.Port,true,m);
 set_param(m,'HardwareBoard',board.Name);
 set_param(m,'Toolchain',tc,'GenCodeOnly','off','GenerateMakefile','on',...
     'PostCodeGenCommand',sprintf('CMFOC_NativeBuild(buildInfo,''%s'');',m),...

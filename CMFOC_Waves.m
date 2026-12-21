@@ -4,6 +4,15 @@ if nargin<1,m=bdroot;end
 if nargin<2,profile=1;end
 if nargin<3,show=true;end
 names=CMFOC_WaveNames;
+if bdIsLoaded(m) && strcmp(get_param(m,'Tag'),'CMFOC31Project')
+    cfgFile=fullfile(fileparts(get_param(m,'FileName')),'.cm31',m,'config.json');
+    if isfile(cfgFile)
+        cfg=jsondecode(fileread(cfgFile));
+        if isfield(cfg,'KincoBench') && cfg.KincoBench
+            names(11:12)={'控制状态','实测母线电压 (V)'};
+        end
+    end
+end
 ids=Simulink.sdi.getAllRunIDs;run=[];
 for k=numel(ids):-1:1
     item=Simulink.sdi.getRun(ids(k));

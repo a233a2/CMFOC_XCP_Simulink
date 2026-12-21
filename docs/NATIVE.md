@@ -1,6 +1,6 @@
 # Simulink 原生 Monitor & Tune · R2024b
 
-Beta 10 支持从独立工程进入 Simulink 的 Run on Custom Hardware 应用。只用于禁止驱动的诊断工程，虚拟电机不会驱动桥臂。此流程与 Kinco ABZ / SMO 共用固件分开。
+2.0.0 支持从独立工程进入 Simulink 的 Run on Custom Hardware 应用。只用于禁止驱动的诊断工程，虚拟电机不会驱动桥臂。此流程与 Kinco ABZ / SMO 共用固件分开。
 
 ## 环境
 
@@ -17,7 +17,7 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 1. 选择 **CMFOC 3.1 → 新建双电机 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。DualFOC 先在 Normal 中打开 M1，运行后点击「转速对比」。
 2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。保存脚本和模型。支持包在当前会话注册诊断板卡。打开模型和普通 Normal 仿真均不构建固件。
 3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。可以直接使用原生按钮，手动“准备原生模式”保留为排查入口。
-4. **下载确认之后的流程待上板验证。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。
+4. **默认仅测试虚拟电机。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。
 5. 连接完成后再观察 BOARD_FRAME。按[双电机操作说明](DUAL.md)修改和核对 PARAM_FRAME。停止并断开后，选 **CMFOC 3.1 → Normal** 回到离线编辑状态。请在 Normal 下保存算法，避免把临时部署配置写进 SLX。
 
 ## 第二次实验

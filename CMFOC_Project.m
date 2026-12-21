@@ -14,6 +14,16 @@ if strcmp(action,'config')
     assert(ismember(cfg.Axis,[1 2])&&cfg.Baud==6000000&&ismember(cfg.PwmHz,[10000 20000])&&...
         ismember(cfg.FastHz,[10000 20000])&&cfg.FastHz<=cfg.PwmHz&&cfg.DeadtimeNs>=100&&...
         cfg.DeadtimeNs<=1500&&fix(cfg.DeadtimeNs)==cfg.DeadtimeNs,'采样轴、波特率、载波、快环或死区配置无效。');
+    if isfield(cfg,'KincoBench') && cfg.KincoBench
+        assert(isfield(cfg,'KincoDrive') && isfield(cfg,'LoadA') && ...
+            cfg.Axis==1 && cfg.FastHz==20000 && cfg.PwmHz==20000 && cfg.DeadtimeNs==500);
+    end
+    if isfield(cfg,'KincoDrive')
+        assert(islogical(cfg.KincoDrive)&&isscalar(cfg.KincoDrive)&&islogical(cfg.KincoBench)&&isscalar(cfg.KincoBench));
+        if cfg.KincoDrive
+            assert(cfg.KincoBench&&cfg.Reference==30&&cfg.LoadA==0&&cfg.Motor.Coupled,'实机初值必须是 30 rpm、0 A 对拖。');
+        end
+    end
     out=cfg;return
 end
 assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
@@ -49,8 +59,10 @@ if ismember(action,{'native','build','external','check'})
     assert(~wasDirty,'存在未保存的修改，请先保存模型。');
 end
 if strcmp(action,'load')
-    if isempty(target.get('Board','CMFOC31'))
-        target.add(CMFOC_Native(cfg.Port),'SuppressOutput',true);
+    CMFOC_RegisterBoard(cfg.Port,true,m);
+    if isfield(cfg,'LoadA') && strcmp(get_param([m '/LoadA'],'Value'),'single(cfg.LoadA)')
+        % 保留 single 输出，允许用户在运行中输入普通数字。
+        set_param([m '/LoadA'],'Value','double(single(cfg.LoadA))');
     end
     CMFOC_Toolstrip;
     set_param(m,'HardwareBoard','CMFOC31');
@@ -121,7 +133,15 @@ end
 if ismember(action,{'normal','load'}) && ~isappdata(get_param(m,'Object'),'CM31Preparing')
     CMFOC_AutoNative(m,cfg,args);
 end
-if strcmp(action,'external'),set_param(m,'SimulationMode','external','Dirty','off');return,end
+if strcmp(action,'external')
+    stamp=jsondecode(fileread(fullfile(b,'stamp.json')));
+    if isfield(stamp,'native') && stamp.native
+        CMFOC_PrepareNative(m,b,cfg,args,'activate');
+    else
+        set_param(m,'SimulationMode','external','Dirty','off');
+    end
+    return
+end
 if ~wasDirty,set_param(m,'Dirty','off');end
 if ~native && ~strcmp(action,'build'),return,end
 
@@ -135,8 +155,23 @@ set_param(task,'SystemTargetFile','ert.tlc','TargetLang','C','GenCodeOnly','on',
     'EnableMultiTasking','off','ProdHWDeviceType','ARM Compatible->ARM Cortex-M',...
     'HardwareBoard','CMFOC31','TargetOS','BareBoardExample','StopTime','inf',...
     'DefaultParameterBehavior','Inlined','SignalLogging','off','GenerateSampleERTMain','on');
-Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
-models={task,m};if native,models={task};end
+addpath(fullfile(root,'tools'));
+if isfield(cfg,'KincoBench') && cfg.KincoBench
+    assert(native && strcmp(m,'DualFOC') && cfg.Motor.Coupled && cfg.Motor.Counts==10000 && cfg.Motor.M2.Counts==10000 && ...
+        cfg.Motor.PolePairs==3 && cfg.Motor.M2.PolePairs==3 && cfg.DeadtimeNs==500);
+    for axis=1:2
+        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,axis),'Value'),'0'),'构建 Kinco 台架固件前先关闭两个开关。');
+    end
+    loadTask='CM31_Load';assert(~bdIsLoaded(loadTask));new_system(loadTask);
+    closeLoad=onCleanup(@()close_system(loadTask,0));
+    cs=copy(getActiveConfigSet(task));cs.Name='KincoLoad';
+    attachConfigSet(loadTask,cs);setActiveConfigSet(loadTask,cs.Name);
+    cm31_kinco_task(task,m,1);cm31_kinco_task(loadTask,m,2);
+    models={task,loadTask};
+else
+    Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
+    models={task,m};if native,models={task};end
+end
 for name=models
     model=name{1};slbuild(model);
     dir=fullfile(b,'generated',[model '_ert_rtw']);
@@ -146,7 +181,6 @@ for name=models
     meta=struct('sources',src,'includes',inc,'defines',string(info.getDefines()));
     writelines(jsonencode(meta),fullfile(b,[model '.json']));
 end
-addpath(fullfile(root,'tools'));
 id=cm31_parameter_header(b,m,schema,cfg);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
 if native
@@ -159,7 +193,7 @@ else
     status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
     assert(status==0,'独立固件编译失败。');
 end
-stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;
+stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;stamp.native=native;
 writelines(jsonencode(stamp),fullfile(b,'stamp.json'));
 if native
     if isappdata(obj,'CM31Failure'),rmappdata(obj,'CM31Failure');end
@@ -168,7 +202,7 @@ if native
     clear cleanup
     CMFOC_PrepareNative(m,b,cfg,args,'activate');
 end
-disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);
+if stamp.noDrive,disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);else,disp(['KINCO DRIVE BUILD | ' elf]);end
 end
 function restore(m,original)
 set_param(m,'InitFcn',original);
@@ -179,13 +213,14 @@ function setvars(keys,values)
 for i=1:numel(keys),setenv(keys{i},values{i});end
 end
 function h=hashes(m,b,cfg,file,root)
-h=struct('noDrive',true,'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
+h=struct('noDrive',~(isfield(cfg,'KincoDrive')&&cfg.KincoDrive),'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
     'cfg',rmfield(cfg,'Port'),'elf',CMFOC_Hash(fullfile(b,[m '.elf'])),'hex',CMFOC_Hash(fullfile(b,[m '.hex'])));
 end
 function verify(m,b,cfg,file,root,schema)
 stamp=fullfile(b,'stamp.json');
 assert(isfile(stamp),'请先构建独立固件。');
 saved=jsondecode(fileread(stamp));
+if isfield(saved,'native'),saved=rmfield(saved,'native');end
 if isfield(saved,'schema')
     assert(isequaln(saved.schema,schema),'参数名称或范围已修改，请重新构建。');
     saved=rmfield(saved,{'schema','id'});

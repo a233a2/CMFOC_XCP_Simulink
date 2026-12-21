@@ -59,10 +59,13 @@ void project_start(void)
     count=peak=late=cal=u=v=divider=0;valid=0;
     memset(&CM31_Task_U,0,sizeof CM31_Task_U);
     memset(&CM31_Task_Y,0,sizeof CM31_Task_Y);
-#ifdef CM31_M1_AS5600
+#if defined(CM31_M1_AS5600) || defined(CM31_DUAL_VIRTUAL)
     /* ERT assumes zeroed BSS on entry. Clear the latched trip and PI history
        before each new host session with both bridges still disabled. */
     memset(&CM31_Task_DW,0,sizeof CM31_Task_DW);
+#endif
+#ifdef CM31_DUAL_VIRTUAL
+    memset(&CM31_Task_M->Timing,0,sizeof CM31_Task_M->Timing);
 #endif
     reset_calibration();
     CM31_Task_initialize();

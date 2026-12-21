@@ -42,6 +42,12 @@ void project_calibrate(const float *packet)
     for(unsigned i=0;i<CM31_COUNT;i++){
         if(!(p[i+2]>=limits[i][0] && p[i+2]<=limits[i][1])){status=-3;return;}
     }
+#ifdef CM31_KINCO_BENCH
+    /* Bench qualification uses the exact tested gains throughout a lease. */
+    for(unsigned i=0;i<CM31_COUNT;i++){
+        if(p[i+2]!=defaults[i]){status=-3;return;}
+    }
+#endif
     __disable_irq();
     for(unsigned i=0;i<CM31_COUNT;i++)*slots[i]=p[i+2];
     __enable_irq();
