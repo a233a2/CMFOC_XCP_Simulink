@@ -1,5 +1,5 @@
 function ok=CMFOC_Download(m)
-% 仅供独立诊断工程。确认前后都验证同一组工程文件与摘要。
+% 独立工程下载。确认前后都验证同一组工程文件与摘要。
 ok=false;
 CMFOC_Project('verify',m);
 folder=fileparts(get_param(m,'FileName'));
@@ -10,11 +10,24 @@ b=fullfile(folder,'.cm31',m);
 hex=fullfile(b,[m '.hex']);
 digest=CMFOC_Hash(hex);
 stamp=jsondecode(fileread(fullfile(b,'stamp.json')));
-assert(stamp.noDrive,'实机试验镜像仅允许通过台架流程烧录。');
-msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
+drive=~stamp.noDrive;
+if drive
+    assert(stamp.native && isfield(stamp.cfg,'KincoNative') && stamp.cfg.KincoNative,...
+        '旧版试验镜像仅允许通过台架流程烧录。');
+    assert(usejava('desktop') && ~batchStartupOptionUsed,'实机驱动需要交互式桌面确认。');
+    for k=1:2
+        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,k),'Value'),'0'),'先关闭两路开关。');
+    end
+    script='flash_kinco_bench.ps1';
+    msg=sprintf(['覆盖并复位为 Kinco ABZ 可驱动版。开关使能会引起轴系转动。' ...
+        '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],digest);
+else
+    script='flash_project.ps1';
+    msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
+end
 % 批处理验收只接受调用者显式指定的一次性禁驱 HEX 摘要。
 approved=false;
-if batchStartupOptionUsed && isappdata(0,'CM31ApprovedDiagnosticSHA256')
+if ~drive && batchStartupOptionUsed && isappdata(0,'CM31ApprovedDiagnosticSHA256')
     expected=getappdata(0,'CM31ApprovedDiagnosticSHA256');
     rmappdata(0,'CM31ApprovedDiagnosticSHA256');
     assert(strcmp(expected,digest),'待烧录镜像与批准的禁驱 HEX 摘要不同。');
@@ -27,8 +40,10 @@ keys={'CM31_OCD_ROOT','CM31_HEX','CM31_SHA'};
 prev=cellfun(@getenv,keys,'UniformOutput',false);
 restore=onCleanup(@()restoreEnv(keys,prev));
 restoreEnv(keys,{ocd,hex,digest});
-status=system('pwsh -NoProfile -Command "& ./tools/flash_project.ps1 -OpenOcdRoot $env:CM31_OCD_ROOT -Hex $env:CM31_HEX -Expected $env:CM31_SHA"','-echo');
+status=system(['pwsh -NoProfile -Command "& ./tools/' script ...
+    ' -OpenOcdRoot $env:CM31_OCD_ROOT -Hex $env:CM31_HEX -Expected $env:CM31_SHA"'],'-echo');
 assert(status==0,'下载失败。');
+if drive,CMFOC_KincoLease(m,'start');end
 ok=true;
 end
 function folder=toolFolder(key,exe,title)

@@ -4,6 +4,7 @@ coupled = false;                     % 两机机械联轴才填 true，独立电
 % 仅限 Kinco ABZ 专用台架。普通 Monitor & Tune 保持以下两项关闭。
 % cfg.KincoBench = true;             % 实际 ADC 与 ABZ，配套设置 KincoDrive
 % cfg.KincoDrive = false;            % false 禁止输出。台架短测见 docs/KINCO.md
+% cfg.KincoNative = true;           % 2.1 原生对拖短测，须同时启用前两项，见 docs/NATIVE21.md
 cfg.Port = CMFOC_Port();             % 跟随安装端口，也可直接填 'COM10'
 cfg.Baud = 6000000;                  % 外部模式串口 [baud]
 cfg.Axis = 1;                        % M1 触发 ADC 快环

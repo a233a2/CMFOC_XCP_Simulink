@@ -348,12 +348,21 @@ void axis_init(void)
 /* A new, validated parameter packet renews the host lease. No auto-rearm.
    Explicit calibration requires M1 off, M2 on, zero speed and zero load,
    plus a calibration-specific packet sequence. */
+#ifdef CM31_NATIVE_KINCO
+#include "kinco_sequence.h"
+static k21_session session;
+static uint32_t latched;
+#endif
 static bool idle_seen;
 static uint32_t previous;
 void project_start(void)
 {
     axis_off();
     reset_calibration();
+#ifdef CM31_NATIVE_KINCO
+    memset(&session,0,sizeof session);
+    latched=0;
+#endif
     previous=0;
     idle_seen=false;
 }
@@ -362,6 +371,19 @@ void project_request(const float *r)
 #ifdef CM31_NO_DRIVE
     (void)r;
     command(0,0,0,0);
+#elif defined(CM31_NATIVE_KINCO)
+    __disable_irq();
+    bool quiet=fabsf(mon.actual_rpm)<3 && fabsf(load.speed)<3 &&
+        mon.calibrated>=256 && load.ticks>=256 && mon.bus>=22 && mon.bus<=25.5f;
+    bool done=mon.state==DONE, closed=mon.state==CLOSED;
+    bool oriented=load.valid;
+    uint32_t fault=mon.fault;
+    __enable_irq();
+    k21_output out=k21_step(&session,bsp_millis(),r,status==1 && applied<=65535,
+        applied,done,fault!=0,oriented,quiet,closed);
+    if(fault)latched=fault;
+    if(session.phase==K_IDLE)latched=0;
+    command(out.mode,out.rpm,out.mode?applied:0,out.amps);
 #else
     if(r[0]==0 && r[2]==0){
         command(0,0,0,0);
@@ -399,5 +421,11 @@ void axis_snapshot(float *v)
     v[4]=-load.request; v[5]=-load.iq; v[6]=mon.id; v[7]=mon.fault;
     v[8]=adc_count; v[9]=mon.peak*(1e6f/BSP_CORE_HZ);
     v[10]=mon.state;v[11]=mon.bus;
+#ifdef CM31_NATIVE_KINCO
+    if(latched)v[7]=latched;
+    if(session.phase==K_TRIP)v[10]=TRIP;
+    if(session.phase==K_SETTLE)v[10]=6;
+    if(session.phase==K_ALIGN2)v[10]=mon.state==SWEEP?24:23;
+#endif
     __enable_irq();
 }

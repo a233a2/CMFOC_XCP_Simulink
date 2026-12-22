@@ -14,6 +14,10 @@ if strcmp(action,'config')
     assert(ismember(cfg.Axis,[1 2])&&cfg.Baud==6000000&&ismember(cfg.PwmHz,[10000 20000])&&...
         ismember(cfg.FastHz,[10000 20000])&&cfg.FastHz<=cfg.PwmHz&&cfg.DeadtimeNs>=100&&...
         cfg.DeadtimeNs<=1500&&fix(cfg.DeadtimeNs)==cfg.DeadtimeNs,'采样轴、波特率、载波、快环或死区配置无效。');
+    if isfield(cfg,'KincoNative')
+        assert(islogical(cfg.KincoNative)&&isscalar(cfg.KincoNative));
+        if cfg.KincoNative,assert(cfg.KincoBench && cfg.KincoDrive && cfg.Motor.Coupled);end
+    end
     if isfield(cfg,'KincoBench') && cfg.KincoBench
         assert(isfield(cfg,'KincoDrive') && isfield(cfg,'LoadA') && ...
             cfg.Axis==1 && cfg.FastHz==20000 && cfg.PwmHz==20000 && cfg.DeadtimeNs==500);

@@ -13,6 +13,7 @@ assert(isequaln(cfg,jsondecode(jsonencode(CMFOC_Project('config',fileparts(get_p
     '构建期间参数已变动，请重新准备原生模式。');
 if kin
     info.addDefines({'CM31_KINCO_BENCH'});
+    if isfield(cfg,'KincoNative') && cfg.KincoNative,info.addDefines({'CM31_NATIVE_KINCO'});end
     info.addIncludePaths({fullfile(b,'generated','CM31_Load_ert_rtw')});
     info.addSourceFiles('kinco.c',fullfile(fw,'project'));
     info.addSourceFiles('CM31_Load.c',fullfile(b,'generated','CM31_Load_ert_rtw'));

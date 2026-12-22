@@ -7,6 +7,7 @@ assert(strcmp(get_param(m,'Dirty'),'off') && strcmp(get_param(m,'ExtModeConnecte
 CMFOC_Project('external',m);
 CMFOC_Project('verify',m);[cfg,schema,values]=CMFOC_Project('config',d);
 stamp=jsondecode(fileread(fullfile(d,'.cm31',m,'stamp.json')));
+assert(~isfield(cfg,'KincoNative')||~cfg.KincoNative,'原生模式请用 Monitor & Tune。');
 assert(cfg.KincoBench && cfg.LoadA==0 && cfg.Reference==30);
 assert(isequal(stamp.noDrive,strcmp(test,'idle')));
 for n={'M1_Enable','M2_Enable'},assert(strcmp(get_param([m '/' n{1}],'Value'),'0'));end
