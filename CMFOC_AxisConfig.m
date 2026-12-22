@@ -7,13 +7,17 @@ if legacy
     c.NativeDrive=isfield(c,'KincoNative') && isequal(c.KincoNative,true);
 else
     if ~isfield(c,'Target'),c.Target='Virtual';end
-    assert(ischar(c.Target)&&any(strcmp(c.Target,{'Virtual','ABZRead','ABZDrive'})),'Target 无效。');
-    c.ABZ=~strcmp(c.Target,'Virtual');c.Drive=strcmp(c.Target,'ABZDrive');c.NativeDrive=c.Drive;
+    assert(ischar(c.Target)&&any(strcmp(c.Target,{'Virtual','AS5600Read','ABZRead','ABZDrive'})),'Target 无效。');
+    c.ABZ=ismember(c.Target,{'ABZRead','ABZDrive'});c.Drive=strcmp(c.Target,'ABZDrive');c.NativeDrive=c.Drive;
 end
 for key={'ABZ','Drive','NativeDrive'}
     v=c.(key{1});assert(islogical(v)&&isscalar(v));
 end
 assert((~c.Drive||c.ABZ)&&(~c.NativeDrive||c.Drive));
+c.SensorRead=~legacy && ismember(c.Target,{'AS5600Read','ABZRead'});
+if ~isfield(c,'PiPercent'),c.PiPercent=0;end
+validateattributes(c.PiPercent,{'double'},{'scalar','real','integer','>=',0,'<=',10});
+assert(c.PiPercent==0 || (~legacy && c.NativeDrive),'PiPercent 仅供原生 ABZDrive 使用。');
 if ~c.ABZ,return,end
 f=c.Motor;
 assert(c.Axis==1 && c.FastHz==20000 && c.PwmHz==20000 && c.DeadtimeNs==500);

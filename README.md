@@ -1,5 +1,7 @@
 # CMFOC 3.1 Hardware Support Package · 2.0.0
 
+**hardware/v2 开发分支 · 2.1.0-dev.4**　[双路编码器诊断与 PI 调参](docs/DUAL21.md) · [信号记录](docs/WATCH.md) · [启动状态](docs/NATIVE21.md)。当前仅离线验证。下面的正式版下载仍为 2.0.0。
+
 **统一双电机控制框架**　M1 速度与电流双环，M2 制动电流环。切换 DengFOC、Kinco 或自定义参数只需编辑同目录 PreRUN.m。Windows MATLAB R2024b。
 
 [下载完整安装包](https://github.com/a233a2/CMFOC_XCP_Simulink/releases/download/CMFOC_Hardware_V2.0.0/CMFOC_Hardware_2.0.0.zip) · [部署与二次开发](docs/DEPLOY.md) · [验证范围](docs/VERIFY.md)

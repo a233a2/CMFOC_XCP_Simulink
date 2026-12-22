@@ -167,6 +167,10 @@ end
 watch=[];
 if isfield(cfg,'LoadA')
     watch=cm31_watch(m,cfg.ABZ,numel(fieldnames(schema)));
+    if cfg.SensorRead
+        assert(native,'编码器诊断使用原生构建。');
+        watch=cm31_encoder_map(watch,cfg,numel(fieldnames(schema)));
+    end
 end
 for name=models
     model=name{1};slbuild(model);
@@ -177,7 +181,7 @@ for name=models
     meta=struct('sources',src,'includes',inc,'defines',string(info.getDefines()));
     writelines(jsonencode(meta),fullfile(b,[model '.json']));
 end
-id=cm31_parameter_header(b,m,schema,cfg,watch);
+id=cm31_parameter_header(b,m,schema,cfg,watch,tunable);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
 if native
     CMFOC_PrepareNative(m,b,cfg,args);

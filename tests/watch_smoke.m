@@ -11,8 +11,8 @@ p=get_param([m '/Offline/Fast/M1 速度环/速度误差'],'PortHandles');
 set_param(p.Outport,'DataLogging','on','DataLoggingNameMode','Custom','DataLoggingName','速度误差测试');
 save_system(m);CMFOC_Project('native',m);CMFOC_Project('verify',m);
 b=fullfile(d,'.cm31',m);token=jsondecode(fileread(fullfile(b,'schema.json')));
-assert(numel(token.watch)==4 && any(strcmp({token.watch.name},'速度误差测试')));
-assert(isequal([token.watch.column],14:17));
+assert(numel(token.watch)==4+4*abz && any(strcmp({token.watch.name},'速度误差测试')));
+assert(isequal([token.watch.column],14:(17+4*abz)));
 ph=get_param([m '/CM31_Live/Split'],'PortHandles');
 j=token.watch(strcmp({token.watch.name},'速度误差测试')).column;
 assert(strcmp(get_param(ph.Outport(j),'DataLogging'),'on'));
@@ -35,6 +35,6 @@ CMFOC_Project('normal',m);
 set_param(p.Outport,'DataLogging','off');
 save_system(m);CMFOC_Project('native',m);CMFOC_Project('verify',m);
 token=jsondecode(fileread(fullfile(b,'schema.json')));
-assert(numel(token.watch)==3 && getSimulinkBlockHandle([m '/CM31_Live'])==-1);
+assert(numel(token.watch)==3+4*abz && (getSimulinkBlockHandle([m '/CM31_Live'])~=-1)==abz);
 disp('WATCH BUILD PASS')
 end

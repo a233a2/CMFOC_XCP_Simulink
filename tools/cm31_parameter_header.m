@@ -1,4 +1,4 @@
-function id=cm31_parameter_header(b,m,schema,cfg,watch)
+function id=cm31_parameter_header(b,m,schema,cfg,watch,tunable)
 if nargin<5,watch=[];end
 % 对照生成代码检查快环变量没有被内联、删除或改名。
 keys=fieldnames(schema);n=numel(keys);
@@ -25,11 +25,23 @@ if n
         % 即使顶层 XCP 校验字相同，禁驱和可驱动的参数包也不能互认。
         token.axis=rmfield(cfg,'Port');
     end
+    if isfield(cfg,'NativeDrive') && cfg.NativeDrive
+        token.initial=double(tunable);
+        if cfg.PiPercent>0
+            assert(all(~cellfun(@isempty,regexp(keys,'^Tune_(SpeedK[pi]|(Current|M2)K[pi][dq])$','once'))),...
+                '在线 PI 仅支持 DualFOC 的标准增益。');
+            lines{end+1}=sprintf('#define CM31_PI_PERCENT %d',cfg.PiPercent);
+        end
+    end
     if ~isempty(watch),token.watch=watch;end
     writelines(jsonencode(token),fullfile(b,'schema.json'));
     digest=CMFOC_Hash(fullfile(b,'schema.json'));
     id=1+mod(hex2dec(digest(1:6)),16777215);
     lines{end+1}=sprintf('#define CM31_SCHEMA %dU',id);
+    if isfield(cfg,'SensorRead') && cfg.SensorRead
+        lines{end+1}=sprintf('#define CM31_ENCODER_OFFSET %d',watch(end-3).column-1);
+        if cfg.ABZ,lines{end+1}='#define CM31_READ_ABZ 1';end
+    end
     lines{end+1}='#ifdef CM31_DEFINE_SLOTS';
     lines{end+1}='static float *const slots[CM31_COUNT]={';
     for i=1:n,lines{end+1}=['&' keys{i} ','];end
@@ -41,6 +53,7 @@ if n
         lines{end+1}='static inline void cm31_watch(float *v){';
         for j=1:numel(watch)
             w=watch(j);
+            if strcmp(w.task,'Encoder'),continue,end
             lines{end+1}=sprintf('v[%d]=%s_Y.%s;',w.column-1,w.task,w.field);
         end
         lines{end+1}='}';

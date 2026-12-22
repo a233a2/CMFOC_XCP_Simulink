@@ -10,6 +10,17 @@ assert(strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请在 CMFOC 模型中操作
 folder=fileparts(get_param(m,'FileName'));
 [cfg,schema,values]=CMFOC_Project('config',folder);
 stamp=jsondecode(fileread(fullfile(folder,'.cm31',m,'stamp.json')));
+if ~stamp.noDrive
+    t=timerfindall('Tag',['CM31Lease_' m]);
+    assert(isscalar(t) && strcmp(t.Running,'on'),'没有有效的原生续期会话。');
+    state=t.UserData;
+    assert(state.model==get_param(m,'Handle') && state.id==stamp.id && stamp.native,...
+        '模型与本次会话不一致。');
+    state=CMFOC_StagePI(state,cfg,schema,values);
+    t.UserData=state;
+    disp('PI 已排入下一次续期。请在 PARAM_FRAME 核对状态 1、递增序号和实际增益。');
+    return
+end
 fields={'Reference','Gain','Bias','Limit'};
 if isfield(cfg,'LoadA'),fields={'Reference','LoadA','BusV'};elseif isfield(cfg,'Motor'),fields={'Reference','LoadNm','IdRef','BusV'};end
 assert(stamp.noDrive && isequaln(rmfield(cfg,[fields {'Port'}]),rmfield(stamp.cfg,fields)),...

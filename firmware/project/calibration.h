@@ -49,9 +49,15 @@ void project_calibrate(const float *packet)
         if(!(p[i+2]>=limits[i][0] && p[i+2]<=limits[i][1])){status=-3;return;}
     }
 #ifdef CM31_ABZ_AXES
-    /* Bench qualification uses the exact tested gains throughout a lease. */
+    /* Bounds always refer to boot values, never the last write. */
     for(unsigned i=0;i<CM31_COUNT;i++){
+#if defined(CM31_NATIVE_ABZ) && defined(CM31_PI_PERCENT)
+        _Static_assert(CM31_PI_PERCENT>=1 && CM31_PI_PERCENT<=10,"PI percentage");
+        const float delta=fabsf(defaults[i])*(CM31_PI_PERCENT/100.0f);
+        if(!(p[i+2]>=defaults[i]-delta && p[i+2]<=defaults[i]+delta)){status=-3;return;}
+#else
         if(p[i+2]!=defaults[i]){status=-3;return;}
+#endif
     }
 #endif
     __disable_irq();

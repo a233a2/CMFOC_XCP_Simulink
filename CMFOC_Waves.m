@@ -27,12 +27,17 @@ if isempty(run)
 end
 run=expandFrame(run,m,names,b);
 if profile==5
-    if show,Simulink.sdi.view;end
-    return
+    sensors=CMFOC_EncoderNames(run);
+    if isempty(sensors)
+        if show,Simulink.sdi.view;end
+        return
+    end
+    names=sensors;rows={[1 3],[2 4]};
+else
+    groups={{[1 2]},{[13 3 7]},{[5 6],[1 2]},{4,15}};
+    rows=groups{profile};
 end
-
-groups={{[1 2]},{[13 3 7]},{[5 6],[1 2]},{4,15}};
-rows=groups{profile};keep={};
+keep={};
 for k=1:numel(rows)
     sel=rows{k};available=false(size(sel));
     for i=1:numel(sel),available(i)=~isempty(run.getSignalIDsByName(names{sel(i)}));end

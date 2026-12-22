@@ -1,7 +1,8 @@
 %% CMFOC31 · 同一份模型切换电机。保存后运行 Normal；实板改机型要重新构建。
 motor = 'DengFOC2208';               % 可选 DengFOC2208、Kinco200W、Custom
 coupled = false;                     % 两机机械联轴才填 true，独立电机保持 false
-cfg.Target = 'Virtual';              % Virtual 仿真，ABZRead 禁驱实采，ABZDrive 受限短测
+cfg.Target = 'Virtual';              % Virtual 仿真，AS5600Read / ABZRead 双路禁驱采集，ABZDrive 受限短测
+cfg.PiPercent = 0;                   % ABZDrive 在线 PI 相对编译初值的允许偏差 [%]，0 锁定，整数 1~10
 cfg.Start.AlignA = 0.70;             % 定位电流 [A]，更换电机须重新核定
 cfg.Start.TripA = 1.0;               % 实机相电流保护 [A]
 cfg.Start.SingleRpm = 30;            % 单轴短测转速 [rpm]

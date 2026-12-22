@@ -10,9 +10,13 @@ folder=fileparts(get_param(m,'FileName'));
 b=fullfile(folder,'.cm31',m);
 stamp=jsondecode(fileread(fullfile(b,'stamp.json')));
 assert(stamp.native && ~stamp.noDrive && cfg.NativeDrive && stamp.cfg.NativeDrive);
+token=jsondecode(fileread(fullfile(b,'schema.json')));
+assert(isequal(values,single(token.initial(:)')) && isequaln(stamp.schema,schema),...
+    'PI 初值已变化，请重新构建。');
 obj=get_param(m,'Handle');seq=0;started=false;wait=tic;last=tic;
+state=struct('initial',values,'values',values,'id',stamp.id,'model',obj,'cfg',cfg,'schema',schema);
 t=timer('Tag',name,'ExecutionMode','fixedSpacing','Period',.08,...
-    'TimerFcn',@tick,'StopFcn',@(src,~)delete(src));
+    'UserData',state,'TimerFcn',@tick,'StopFcn',@(src,~)delete(src));
 start(t);
     function tick(src,~)
         try
@@ -33,7 +37,8 @@ start(t);
             end
             last=tic;
             seq=mod(seq,65535)+1;
-            frame=CMFOC_Packet(schema,values,stamp.id,seq);
+            packetState=src.UserData;
+            frame=CMFOC_Packet(schema,packetState.values,stamp.id,seq);
             set_param([m '/Calibration'],'Value',mat2str(double(frame),17));
         catch err
             stop(src);

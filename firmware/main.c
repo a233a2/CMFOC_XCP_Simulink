@@ -5,6 +5,9 @@
 #ifdef CM31_PROJECT
 #include "project_model.h"
 #include "cm31_params.h"
+#ifdef CM31_ENCODER_OFFSET
+#include "project/encoder_read.h"
+#endif
 #if CM31_COUNT > 0
 #include <string.h>
 _Static_assert(sizeof(PROJECT_INPUT.Applied)==27*sizeof(float),"Applied width");
@@ -63,6 +66,9 @@ static void service(void)
     axis_snapshot(PROJECT_INPUT.Board);
 #if CM31_COUNT > 0
     project_feedback(PROJECT_INPUT.Applied);
+#ifdef CM31_ENCODER_OFFSET
+    encoder_read(PROJECT_INPUT.Applied + CM31_ENCODER_OFFSET,now);
+#endif
 #endif
     cm31_as_window(true);
     PROJECT_STEP();
@@ -139,6 +145,9 @@ int main(void)
         /* Start the sensor watchdog only after the host starts servicing J5. */
         cm31_m1_reset();
         project_start();
+#endif
+#if defined(CM31_ENCODER_OFFSET) && !defined(CM31_READ_ABZ)
+        encoder_reset(bsp_millis());
 #endif
         sessions++;phase=3;
         steps=missed=submitted=rejected=0;
