@@ -13,12 +13,8 @@
 #define PI_F 3.141592654f
 #define DT 0.00005f
 #include "calibration.h"
-#define CPR 10000
-#define CM31_ALIGNA .70f
-#define CM31_TRIPA 1.0f
-#define CM31_MAXRPM 300
-#define CM31_TRIALMS 5500
-#define PP 3
+#include "axis_config.h"
+#define EL_RAD2 (2.0f*PI_F*PP2/CPR2)
 #define EL_RAD (2.0f*PI_F*PP/CPR)
 #define U CM31_Task_U.Signals
 #define Y CM31_Task_Y
@@ -52,6 +48,11 @@ static volatile struct {
     bool active, valid;
 } load;
 
+static bool sweep_ok(int32_t delta,int counts,int pairs)
+{
+    float ratio=fabsf((float)delta)*(2.0f*pairs/counts);
+    return ratio>=0.552f && ratio<=1.374f;
+}
 static void load_disable(void)
 {
     bsp_bridge_disable(1);
@@ -75,7 +76,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     if(++load.ticks%20U==0){
         int32_t diff=(int32_t)(count-load.prev);
         load.prev=count;
-        load.speed+=0.3f*(diff*(60000.0f/CPR)-load.speed);
+        load.speed+=0.3f*(diff*(60000.0f/CPR2)-load.speed);
     }
     if(load.ticks<=256){
         load.offsetU+=s->raw_u; load.offsetV+=s->raw_v;
@@ -109,25 +110,25 @@ static void load_sample(const bsp_adc_sample_t *s)
         if(age<22000){
             theta=seat_angle(age);
             load.sweep=count;
-            if(age==21999 && (load.id<0.24f || fabsf(load.speed)>10)){stop(ALIGN_BAD);return;}
+            if(age==21999 && (load.id<(.24f/.70f*CM31_ALIGNA) || fabsf(load.speed)>10)){stop(ALIGN_BAD);return;}
         }else{
             mon.state=SWEEP;
             theta=PI_F*fminf(1,(age-22000)/23000.0f);
             if(age>=50000){
                 int32_t delta=(int32_t)(count-load.sweep);
-                if(abs(delta)<920 || abs(delta)>2290 || fabsf(load.speed)>12 || load.id<0.25f){stop(ENCODER);return;}
+                if(!sweep_ok(delta,CPR2,PP2) || fabsf(load.speed)>12 || load.id<(.25f/.70f*CM31_ALIGNA)){stop(ENCODER);return;}
                 load.orient=delta>0?1:-1;load.zero=count;load.valid=true;
                 stop(0);return;
             }
         }
     }else{
-        if(!load.valid || !(cmd.load>=0 && cmd.load<=.20f)){stop(BAD_VALUE);return;}
+        if(!load.valid || !(cmd.load>=0 && cmd.load<=LOAD_MAX)){stop(BAD_VALUE);return;}
         int32_t d1=mon.direction*(int32_t)((uint32_t)mon.count-load.anchor1);
         int32_t d2=load.shaft*(int32_t)(count-load.anchor);
-        if(abs(d1-d2)>90 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
-        theta=PI_F+EL_RAD*(load.orient*((int32_t)(count-load.zero)%CPR));
+        if(fabsf((float)d1/CPR-(float)d2/CPR2)>.009f || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
+        theta=PI_F+EL_RAD2*(load.orient*((int32_t)(count-load.zero)%CPR2));
         if(cmd.load>0 && (ref<cmd.rpm-1 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
-        float target=(mon.rpm>150 && ref>=180 && fabsf(mon.rpm-ref)<50)?cmd.load:0;
+        float target=(mon.rpm>150 && ref>=PAIR_MIN && fabsf(mon.rpm-ref)<50)?cmd.load:0;
         float step=.0001f;
         load.request+=fmaxf(-step,fminf(step,target-load.request));
         iq=-load.shaft*load.orient*load.request;
@@ -188,8 +189,8 @@ static void run_step(uint32_t count)
     {
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
-        if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM && (cmd.rpm<=600 || mon.mode==DYNO))) {stop(BAD_VALUE);return;}
-        if (mon.mode==DYNO && (!(cmd.rpm>=180 && cmd.rpm<=300) || age>=200000)){stop(age>=200000?0:BAD_VALUE);return;}
+        if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM)) {stop(BAD_VALUE);return;}
+        if (mon.mode==DYNO && (!(cmd.rpm>=PAIR_MIN && cmd.rpm<=CM31_MAXRPM) || age>=20U*PAIR_MS)){stop(age>=20U*PAIR_MS?0:BAD_VALUE);return;}
         if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
             (mon.mode!=CALIBRATE && age>0 && !bsp_bridge_is_poen_active(0))) {stop(DRIVER);return;}
@@ -214,7 +215,7 @@ static void run_step(uint32_t count)
             theta=seat_angle(age);
             idref=(float)CM31_ALIGNA*fminf(1,age/12000.0f);
             if(age==21999) {
-                if(mon.id<0.24f || fabsf(mon.iq)>0.16f || fabsf(mon.actual_rpm)>10){stop(ALIGN_BAD);return;}
+                if(mon.id<(.24f/.70f*CM31_ALIGNA) || fabsf(mon.iq)>0.16f || fabsf(mon.actual_rpm)>10){stop(ALIGN_BAD);return;}
                 align_count=count;load.at_m1=(uint32_t)load.count;
             }
         } else if(age<50000) {
@@ -222,11 +223,11 @@ static void run_step(uint32_t count)
             theta=PI_F*fminf(1,(age-22000)/23000.0f);
             if(age==49999) {
                 int32_t delta=(int32_t)(count-align_count);
-                if(abs(delta)<920 || abs(delta)>2290 || fabsf(mon.actual_rpm)>12 || mon.id<0.25f){stop(ENCODER);return;}
+                if(!sweep_ok(delta,CPR,PP) || fabsf(mon.actual_rpm)>12 || mon.id<(.25f/.70f*CM31_ALIGNA)){stop(ENCODER);return;}
                 mon.direction=delta>0?1:-1; align_count=count;
                 if(mon.mode==DYNO){
                     int32_t other=(int32_t)((uint32_t)load.count-load.at_m1);
-                    if(!load.valid || abs(abs(other)-abs(delta))>80){stop(ENCODER);return;}
+                    if(!load.valid || fabsf(fabsf((float)other)/CPR2-fabsf((float)delta)/CPR)>.008f){stop(ENCODER);return;}
                     load.shaft=other>0?1:-1;
                     load.anchor=(uint32_t)load.count;load.anchor1=count;
                 }
@@ -348,8 +349,8 @@ void axis_init(void)
 /* A new, validated parameter packet renews the host lease. No auto-rearm.
    Explicit calibration requires M1 off, M2 on, zero speed and zero load,
    plus a calibration-specific packet sequence. */
-#ifdef CM31_NATIVE_KINCO
-#include "kinco_sequence.h"
+#ifdef CM31_NATIVE_ABZ
+#include "axis_sequence.h"
 static k21_session session;
 static uint32_t latched;
 #endif
@@ -359,7 +360,7 @@ void project_start(void)
 {
     axis_off();
     reset_calibration();
-#ifdef CM31_NATIVE_KINCO
+#ifdef CM31_NATIVE_ABZ
     memset(&session,0,sizeof session);
     latched=0;
 #endif
@@ -371,7 +372,7 @@ void project_request(const float *r)
 #ifdef CM31_NO_DRIVE
     (void)r;
     command(0,0,0,0);
-#elif defined(CM31_NATIVE_KINCO)
+#elif defined(CM31_NATIVE_ABZ)
     __disable_irq();
     bool quiet=fabsf(mon.actual_rpm)<3 && fabsf(load.speed)<3 &&
         mon.calibrated>=256 && load.ticks>=256 && mon.bus>=22 && mon.bus<=25.5f;
@@ -382,6 +383,8 @@ void project_request(const float *r)
     k21_output out=k21_step(&session,bsp_millis(),r,status==1 && applied<=65535,
         applied,done,fault!=0,oriented,quiet,closed);
     if(fault)latched=fault;
+    if(session.phase==K_TRIP && !latched)
+        latched=(status!=1 || bsp_millis()-session.renew>=400)?LEASE:BAD_VALUE;
     if(session.phase==K_IDLE)latched=0;
     command(out.mode,out.rpm,out.mode?applied:0,out.amps);
 #else
@@ -421,8 +424,12 @@ void axis_snapshot(float *v)
     v[4]=-load.request; v[5]=-load.iq; v[6]=mon.id; v[7]=mon.fault;
     v[8]=adc_count; v[9]=mon.peak*(1e6f/BSP_CORE_HZ);
     v[10]=mon.state;v[11]=mon.bus;
-#ifdef CM31_NATIVE_KINCO
+#ifdef CM31_NATIVE_ABZ
     if(latched)v[7]=latched;
+    if(session.phase==K_LOCK)v[10]=0;
+    if(session.phase==K_WAIT)v[10]=2;
+    if(session.phase==K_STOPPING)v[10]=7;
+    if(session.phase==K_FINISHED)v[10]=DONE;
     if(session.phase==K_TRIP)v[10]=TRIP;
     if(session.phase==K_SETTLE)v[10]=6;
     if(session.phase==K_ALIGN2)v[10]=mon.state==SWEEP?24:23;

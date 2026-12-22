@@ -1,10 +1,15 @@
 %% CMFOC31 · 同一份模型切换电机。保存后运行 Normal；实板改机型要重新构建。
 motor = 'DengFOC2208';               % 可选 DengFOC2208、Kinco200W、Custom
 coupled = false;                     % 两机机械联轴才填 true，独立电机保持 false
-% 仅限 Kinco ABZ 专用台架。普通 Monitor & Tune 保持以下两项关闭。
-% cfg.KincoBench = true;             % 实际 ADC 与 ABZ，配套设置 KincoDrive
-% cfg.KincoDrive = false;            % false 禁止输出。台架短测见 docs/KINCO.md
-% cfg.KincoNative = true;           % 2.1 原生对拖短测，须同时启用前两项，见 docs/NATIVE21.md
+cfg.Target = 'Virtual';              % Virtual 仿真，ABZRead 禁驱实采，ABZDrive 受限短测
+cfg.Start.AlignA = 0.70;             % 定位电流 [A]，更换电机须重新核定
+cfg.Start.TripA = 1.0;               % 实机相电流保护 [A]
+cfg.Start.SingleRpm = 30;            % 单轴短测转速 [rpm]
+cfg.Start.PairMin = 180;             % 对拖最低转速 [rpm]
+cfg.Start.PairMax = 300;             % 对拖最高转速 [rpm]
+cfg.Start.LoadMax = 0.20;            % 制动电流限幅 [A]
+cfg.Start.SingleMs = 5500;           % 单轴短测保护上限 [ms]
+cfg.Start.PairMs = 10000;            % 对拖短测保护上限 [ms]
 cfg.Port = CMFOC_Port();             % 跟随安装端口，也可直接填 'COM10'
 cfg.Baud = 6000000;                  % 外部模式串口 [baud]
 cfg.Axis = 1;                        % M1 触发 ADC 快环

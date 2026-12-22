@@ -8,7 +8,7 @@ if bdIsLoaded(m) && strcmp(get_param(m,'Tag'),'CMFOC31Project')
     cfgFile=fullfile(fileparts(get_param(m,'FileName')),'.cm31',m,'config.json');
     if isfile(cfgFile)
         cfg=jsondecode(fileread(cfgFile));
-        if isfield(cfg,'KincoBench') && cfg.KincoBench
+        if isfield(cfg,'ABZ') && cfg.ABZ
             names(11:12)={'控制状态','实测母线电压 (V)'};
         end
     end

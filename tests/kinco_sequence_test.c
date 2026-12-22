@@ -2,7 +2,12 @@
 #include <math.h>
 #include <stdio.h>
 enum {PHYSICAL=2,CALIBRATE=4,DYNO=5};
-#include "../firmware/project/kinco_sequence.h"
+#define LOAD_MAX .2f
+#define PAIR_ALLOWED 1
+#define SINGLE_RPM 30
+#define PAIR_MIN 180
+#define CM31_MAXRPM 300
+#include "../firmware/project/axis_sequence.h"
 static k21_session s;
 static float r[4];
 static unsigned ms,seq;
@@ -46,5 +51,9 @@ int main(void){
     idle();r[1]=300;r[0]=1;assert(!next().mode && !next().mode);
     assert(s.phase==K_TRIP);
     idle();r[0]=1;r[3]=.01f;assert(!next().mode && s.phase==K_TRIP);
+    idle();r[0]=1;assert(!next().mode);assert(next().mode==PHYSICAL);
+    assert(!tick(1,0,1,0,0,0,0).mode && s.phase==K_FINISHED);
+    r[0]=0;assert(!tick(1,1,0,0,0,0,0).mode && s.phase==K_STOPPING);
+    idle();assert(s.phase==K_IDLE);
     puts("KINCO SEQUENCE PASS");
 }

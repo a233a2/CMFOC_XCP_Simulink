@@ -14,7 +14,7 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
         function err=stopApplication(self)
             % 结束 XCP 会话并保留诊断固件等待下次连接。
             m=self.model();
-            CMFOC_KincoLease(m,'stop');
+            CMFOC_AxisLease(m,'stop');
             if strcmp(get_param(m,'ExtModeConnected'),'on')
                 set_param(m,'SimulationCommand','stop');
             end

@@ -1,15 +1,15 @@
-function CMFOC_KincoLease(m,action)
+function CMFOC_AxisLease(m,action)
 % 单次下载对应一个定时器。停止、关闭、异常或续期延迟均不自动重启。
 name=['CM31Lease_' m];
 old=timerfindall('Tag',name);
 if ~isempty(old),stop(old);end
 if strcmp(action,'stop'),return,end
-assert(strcmp(action,'start') && strcmp(m,'DualFOC'));
+assert(strcmp(action,'start') && strcmp(get_param(m,'Tag'),'CMFOC31Project'));
 folder=fileparts(get_param(m,'FileName'));
 [cfg,schema,values]=CMFOC_Project('config',folder);
 b=fullfile(folder,'.cm31',m);
 stamp=jsondecode(fileread(fullfile(b,'stamp.json')));
-assert(stamp.native && ~stamp.noDrive && cfg.KincoNative && stamp.cfg.KincoNative);
+assert(stamp.native && ~stamp.noDrive && cfg.NativeDrive && stamp.cfg.NativeDrive);
 obj=get_param(m,'Handle');seq=0;started=false;wait=tic;last=tic;
 t=timer('Tag',name,'ExecutionMode','fixedSpacing','Period',.08,...
     'TimerFcn',@tick,'StopFcn',@(src,~)delete(src));

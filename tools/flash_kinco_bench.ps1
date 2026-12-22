@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$OpenOcdRoot,[Parameter(Mandatory)][string]$
 $ErrorActionPreference='Stop'
 $path=(Resolve-Path -LiteralPath $Hex).Path
 $stamp=Get-Content -LiteralPath (Join-Path (Split-Path $path) stamp.json) -Raw | ConvertFrom-Json
-if($stamp.noDrive -ne $false -or $stamp.cfg.KincoBench -ne $true -or $stamp.cfg.KincoDrive -ne $true -or $stamp.cfg.Reference -ne 30 -or $stamp.cfg.LoadA -ne 0 -or $stamp.hex -ne $Expected -or (Get-FileHash -LiteralPath $path).Hash -ne $Expected){throw 'Kinco bench image mismatch'}
+if($stamp.noDrive -ne $false -or $stamp.cfg.ABZ -ne $true -or $stamp.cfg.Drive -ne $true -or $stamp.cfg.Reference -ne $stamp.cfg.Start.SingleRpm -or $stamp.cfg.LoadA -ne 0 -or $stamp.hex -ne $Expected -or (Get-FileHash -LiteralPath $path).Hash -ne $Expected){throw 'Kinco bench image mismatch'}
 $hex=$path.Replace('\','/')
 $exe=Join-Path $OpenOcdRoot 'bin/openocd.exe'
 $opts=@('-s',(Join-Path $OpenOcdRoot 'openocd/scripts'),'-f','interface/cmsis-dap.cfg','-f',"$PSScriptRoot/gd32f527rm.cfg",'-c','gdb port disabled','-c','telnet port disabled','-c','tcl port disabled')

@@ -30,3 +30,9 @@ BOARD_FRAME 第 11 列状态为 1 待机、23/24 M2 定位与扫角、6 静止�
 - 离线 C 测试使用 tests/kinco_sequence_test.c，C11 编译并运行，不访问硬件。
 - MATLAB R2024b 从仓库根目录执行 addpath('tests') 后运行 k21_offline。只构建和运行 Normal，禁止下载。
 - 待验证原生桌面下载、XCP 续期抖动、开关交互、断线关闭、两次定位之间的停稳以及真实加载。当前尚未支持长期实机运行、实机增益热更新和通用电机自动定位。
+## 2.1.0-dev.2 · 通用 ABZ 轴配置与状态
+
+- cfg.Target 选择 Virtual、ABZRead 或 ABZDrive。默认 Virtual。旧 Kinco 配置经 CMFOC_AxisConfig 兼容转换。ABZDrive 必须显式选择，启动给定等于 SingleRpm，负载为零。仅离线验证，没有上板。
+- 从两轴各自的 Counts、PolePairs 生成 axis_config.h，联轴差值用机械圈数。定位角行程以半电角周期为基准。cfg.Start 提供定位、相电流、速度、负载及短测上限。独立配置禁止进入对拖。固定 20 kHz 采样和保守的台架上限仍在，其他编码器驱动未接入。
+- 控制状态 0 锁定、1 就绪、2 等待有效续期、3/4 M1 定位与扫角、23/24 M2 定位与扫角、6 轴系停稳等待、7 停机等待、8 闭环、9 正常结束、10 故障。双开关关闭、停稳、无故障且收到新序号才能重新就绪。
+- R2024b 编译 Kinco 及改名 AxesLab 的非对称 7/5 极对、4096/8192 计数组合。Normal 六组、SDI、MinGW 状态测试通过。旧版短测脚本保留在独立兼容路径。

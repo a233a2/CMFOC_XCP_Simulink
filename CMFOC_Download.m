@@ -12,14 +12,14 @@ digest=CMFOC_Hash(hex);
 stamp=jsondecode(fileread(fullfile(b,'stamp.json')));
 drive=~stamp.noDrive;
 if drive
-    assert(stamp.native && isfield(stamp.cfg,'KincoNative') && stamp.cfg.KincoNative,...
+    assert(stamp.native && isfield(stamp.cfg,'NativeDrive') && stamp.cfg.NativeDrive,...
         '旧版试验镜像仅允许通过台架流程烧录。');
     assert(usejava('desktop') && ~batchStartupOptionUsed,'实机驱动需要交互式桌面确认。');
     for k=1:2
         assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,k),'Value'),'0'),'先关闭两路开关。');
     end
     script='flash_kinco_bench.ps1';
-    msg=sprintf(['覆盖并复位为 Kinco ABZ 可驱动版。开关使能会引起轴系转动。' ...
+    msg=sprintf(['覆盖并复位为 ABZ 可驱动版。开关使能会引起轴系转动。' ...
         '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],digest);
 else
     script='flash_project.ps1';
@@ -43,7 +43,7 @@ restoreEnv(keys,{ocd,hex,digest});
 status=system(['pwsh -NoProfile -Command "& ./tools/' script ...
     ' -OpenOcdRoot $env:CM31_OCD_ROOT -Hex $env:CM31_HEX -Expected $env:CM31_SHA"'],'-echo');
 assert(status==0,'下载失败。');
-if drive,CMFOC_KincoLease(m,'start');end
+if drive,CMFOC_AxisLease(m,'start');end
 ok=true;
 end
 function folder=toolFolder(key,exe,title)

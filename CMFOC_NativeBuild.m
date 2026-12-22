@@ -7,15 +7,15 @@ assert(strcmp(get_param(m,'Tag'),'CMFOC31Project') && strcmp(get_param(m,'ExtMod
     strcmp(get_param([m '/Offline'],'Commented'),'on') && isfile(fullfile(b,'cm31_params.h')),...
     '请先在独立模型中准备原生外部模式。');
 cfg=jsondecode(fileread(fullfile(b,'config.json')));
-kin=isfield(cfg,'KincoBench') && cfg.KincoBench;
-drive=kin && isfield(cfg,'KincoDrive') && cfg.KincoDrive;
+kin=isfield(cfg,'ABZ') && cfg.ABZ;
+drive=kin && isfield(cfg,'Drive') && cfg.Drive;
 assert(isequaln(cfg,jsondecode(jsonencode(CMFOC_Project('config',fileparts(get_param(m,'FileName')))))),...
     '构建期间参数已变动，请重新准备原生模式。');
 if kin
-    info.addDefines({'CM31_KINCO_BENCH'});
-    if isfield(cfg,'KincoNative') && cfg.KincoNative,info.addDefines({'CM31_NATIVE_KINCO'});end
+    info.addDefines({'CM31_ABZ_AXES'});
+    if isfield(cfg,'NativeDrive') && cfg.NativeDrive,info.addDefines({'CM31_NATIVE_ABZ'});end
     info.addIncludePaths({fullfile(b,'generated','CM31_Load_ert_rtw')});
-    info.addSourceFiles('kinco.c',fullfile(fw,'project'));
+    info.addSourceFiles('abz_drive.c',fullfile(fw,'project'));
     info.addSourceFiles('CM31_Load.c',fullfile(b,'generated','CM31_Load_ert_rtw'));
 else
     if isfield(cfg,'LoadA'),info.addDefines({'CM31_DUAL_VIRTUAL'});end

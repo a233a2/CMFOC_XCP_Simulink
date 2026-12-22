@@ -14,20 +14,7 @@ if strcmp(action,'config')
     assert(ismember(cfg.Axis,[1 2])&&cfg.Baud==6000000&&ismember(cfg.PwmHz,[10000 20000])&&...
         ismember(cfg.FastHz,[10000 20000])&&cfg.FastHz<=cfg.PwmHz&&cfg.DeadtimeNs>=100&&...
         cfg.DeadtimeNs<=1500&&fix(cfg.DeadtimeNs)==cfg.DeadtimeNs,'采样轴、波特率、载波、快环或死区配置无效。');
-    if isfield(cfg,'KincoNative')
-        assert(islogical(cfg.KincoNative)&&isscalar(cfg.KincoNative));
-        if cfg.KincoNative,assert(cfg.KincoBench && cfg.KincoDrive && cfg.Motor.Coupled);end
-    end
-    if isfield(cfg,'KincoBench') && cfg.KincoBench
-        assert(isfield(cfg,'KincoDrive') && isfield(cfg,'LoadA') && ...
-            cfg.Axis==1 && cfg.FastHz==20000 && cfg.PwmHz==20000 && cfg.DeadtimeNs==500);
-    end
-    if isfield(cfg,'KincoDrive')
-        assert(islogical(cfg.KincoDrive)&&isscalar(cfg.KincoDrive)&&islogical(cfg.KincoBench)&&isscalar(cfg.KincoBench));
-        if cfg.KincoDrive
-            assert(cfg.KincoBench&&cfg.Reference==30&&cfg.LoadA==0&&cfg.Motor.Coupled,'实机初值必须是 30 rpm、0 A 对拖。');
-        end
-    end
+    if isfield(cfg,'LoadA'),cfg=CMFOC_AxisConfig(cfg);end
     out=cfg;return
 end
 assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project'),'请先打开独立模型。');
@@ -160,17 +147,17 @@ set_param(task,'SystemTargetFile','ert.tlc','TargetLang','C','GenCodeOnly','on',
     'HardwareBoard','CMFOC31','TargetOS','BareBoardExample','StopTime','inf',...
     'DefaultParameterBehavior','Inlined','SignalLogging','off','GenerateSampleERTMain','on');
 addpath(fullfile(root,'tools'));
-if isfield(cfg,'KincoBench') && cfg.KincoBench
-    assert(native && strcmp(m,'DualFOC') && cfg.Motor.Coupled && cfg.Motor.Counts==10000 && cfg.Motor.M2.Counts==10000 && ...
-        cfg.Motor.PolePairs==3 && cfg.Motor.M2.PolePairs==3 && cfg.DeadtimeNs==500);
+if isfield(cfg,'ABZ') && cfg.ABZ
+    assert(native,'ABZ 使用原生构建。');
+    CMFOC_AxisConfig(cfg,b);
     for axis=1:2
-        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,axis),'Value'),'0'),'构建 Kinco 台架固件前先关闭两个开关。');
+        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,axis),'Value'),'0'),'构建 ABZ固件前先关闭两个开关。');
     end
     loadTask='CM31_Load';assert(~bdIsLoaded(loadTask));new_system(loadTask);
     closeLoad=onCleanup(@()close_system(loadTask,0));
-    cs=copy(getActiveConfigSet(task));cs.Name='KincoLoad';
+    cs=copy(getActiveConfigSet(task));cs.Name='AxisLoad';
     attachConfigSet(loadTask,cs);setActiveConfigSet(loadTask,cs.Name);
-    cm31_kinco_task(task,m,1);cm31_kinco_task(loadTask,m,2);
+    cm31_axis_task(task,m,1);cm31_axis_task(loadTask,m,2);
     models={task,loadTask};
 else
     Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
@@ -217,7 +204,7 @@ function setvars(keys,values)
 for i=1:numel(keys),setenv(keys{i},values{i});end
 end
 function h=hashes(m,b,cfg,file,root)
-h=struct('noDrive',~(isfield(cfg,'KincoDrive')&&cfg.KincoDrive),'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
+h=struct('noDrive',~(isfield(cfg,'Drive')&&cfg.Drive),'model',CMFOC_Hash(file),'library',CMFOC_Hash(fullfile(root,'CMFOC31_lib.slx')),...
     'cfg',rmfield(cfg,'Port'),'elf',CMFOC_Hash(fullfile(b,[m '.elf'])),'hex',CMFOC_Hash(fullfile(b,[m '.hex'])));
 end
 function verify(m,b,cfg,file,root,schema)

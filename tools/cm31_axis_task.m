@@ -1,4 +1,4 @@
-function cm31_kinco_task(task,m,axis)
+function cm31_axis_task(task,m,axis)
 % 从 DualFOC 提取可编辑子系统。两路 ADC 错峰进入各自的状态和积分器。
 src=[m '/Offline/Fast/'];
 loops={'M1 电流环','M2 力矩电流环'};
