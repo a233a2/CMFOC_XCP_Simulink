@@ -108,6 +108,7 @@ elseif ~external && isappdata(obj,'CM31NormalStop')
 end
 if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
 if isfield(cfg,'LoadA')
+    CMFOC_LiveSignals(m,'');
     for path={'/Snapshot','/Readback'}
         ph=get_param([m path{1}],'PortHandles');
         if external,flag='on';else,flag='off';end
@@ -163,6 +164,10 @@ else
     Simulink.SubSystem.copyContentsToBlockDiagram([m '/Offline/Fast'],task);
     models={task,m};if native,models={task};end
 end
+watch=[];
+if isfield(cfg,'LoadA')
+    watch=cm31_watch(m,cfg.ABZ,numel(fieldnames(schema)));
+end
 for name=models
     model=name{1};slbuild(model);
     dir=fullfile(b,'generated',[model '_ert_rtw']);
@@ -172,7 +177,7 @@ for name=models
     meta=struct('sources',src,'includes',inc,'defines',string(info.getDefines()));
     writelines(jsonencode(meta),fullfile(b,[model '.json']));
 end
-id=cm31_parameter_header(b,m,schema,cfg);
+id=cm31_parameter_header(b,m,schema,cfg,watch);
 writelines(jsonencode(cfg),fullfile(b,'config.json'));
 if native
     CMFOC_PrepareNative(m,b,cfg,args);
@@ -193,7 +198,7 @@ if native
     clear cleanup
     CMFOC_PrepareNative(m,b,cfg,args,'activate');
 end
-if stamp.noDrive,disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);else,disp(['KINCO DRIVE BUILD | ' elf]);end
+if stamp.noDrive,disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);else,disp(['ABZ DRIVE BUILD | ' elf]);end
 end
 function restore(m,original)
 set_param(m,'InitFcn',original);
@@ -214,6 +219,10 @@ saved=jsondecode(fileread(stamp));
 if isfield(saved,'native'),saved=rmfield(saved,'native');end
 if isfield(saved,'schema')
     assert(isequaln(saved.schema,schema),'参数名称或范围已修改，请重新构建。');
+    if saved.id~=0 && isfield(cfg,'LoadA')
+        digest=CMFOC_Hash(fullfile(b,'schema.json'));
+        assert(saved.id==1+mod(hex2dec(digest(1:6)),16777215),'参数或监视表已变化，请重新构建。');
+    end
     saved=rmfield(saved,{'schema','id'});
 else
     assert(isempty(fieldnames(schema)),'旧项目需要更新模板。');

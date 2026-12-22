@@ -21,6 +21,12 @@ void project_feedback(float *v)
 {
     v[0]=(float)status;v[1]=(float)CM31_SCHEMA;v[2]=(float)applied;
     for(unsigned i=0;i<24;i++)v[i+3]=i<CM31_COUNT?*slots[i]:0;
+#ifdef CM31_WATCH
+    uint32_t mask=__get_PRIMASK();
+    __disable_irq();
+    cm31_watch(v);
+    if(!mask)__enable_irq();
+#endif
 }
 void project_calibrate(const float *packet)
 {

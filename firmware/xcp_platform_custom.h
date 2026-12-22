@@ -15,7 +15,7 @@
     ((extension) == 0U ? (uint8_T *)(uintptr_t)(address) : (uint8_T *)0)
 
 void cmfoc3_xcp_sleep(uint32_T seconds, uint32_T microseconds);
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
 void cmfoc3_service_supervisor(void);
 #endif
 #define XCP_SLEEP cmfoc3_xcp_sleep

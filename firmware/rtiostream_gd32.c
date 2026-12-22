@@ -2,12 +2,12 @@
 #include "bsp_board.h"
 #include "gd32f527_usart.h"
 #include "rtiostream.h"
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
 #include "gd32f527_dma.h"
 #endif
 
 #define UART_STREAM 0
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
 #include "cm31_config.h"
 #define UART_BAUD CM31_BAUD
 #else
@@ -25,7 +25,7 @@ volatile uint32_t cmfoc3_uart_rx_errors;
 volatile uint32_t cmfoc3_uart_rx_overflows;
 volatile uint32_t cmfoc3_uart_tx_drain_timeouts;
 
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
 /* R2024b XCP on SxI uses a little-endian WORD length and counter, then a WORD
    checksum. Hold incoming data until the vendor stack can read the full CTO. */
 #if XCP_SERIAL_HEADER_FORMAT != 4 || XCP_SERIAL_TAIL_FORMAT != 2
@@ -40,7 +40,7 @@ volatile uint32_t tx_packets, tx_staged, tx_bytes;
 static uint32_t rx_progress_cycles;
 volatile uint32_t cmfoc3_uart_rx_frame_errors;
 
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
 /* GD32F527 manual, table 14-2: USART2_RX = DMA0 channel 1, request 4.
    The ring is in ordinary SRAM. One completion interrupt per 2048 bytes
    accounts for full wraps, including when XCP takes a while to poll again. */
@@ -187,7 +187,7 @@ int rtIOStreamOpen(int argc, void *argv[])
     const uint32_t pins = GPIO_PIN_10 | GPIO_PIN_11;
     const uint32_t uart_clock = rcu_clock_freq_get(CK_APB1);
     rx_head = rx_tail = tx_head = tx_tail = 0U;
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     rx_frame_left = rx_observed_head = tx_frame_left = 0U;
     tx_writer=0U; tx_staging=false;
     tx_packets=tx_staged=tx_bytes=0U;
@@ -208,7 +208,7 @@ int rtIOStreamOpen(int argc, void *argv[])
     const uint32_t ovs=divisor<16U?USART_CTL0_OVSMOD:0U;
     USART_CTL0(USART2)=ovs;
     USART_BAUD(USART2)=ovs?((divisor/8U)*16U+(divisor%8U)):divisor;
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
     uart_dma_start();
     USART_CTL0(USART2) = ovs | USART_CTL0_UEN | USART_CTL0_TEN | USART_CTL0_REN;
 #else
@@ -225,7 +225,7 @@ int rtIOStreamOpen(int argc, void *argv[])
 void USART2_IRQHandler(void)
 {
     const uint32_t status = USART_STAT0(USART2);
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
     if ((status & UART_ERRORS) != 0U) {
         (void)USART_DATA(USART2); /* STAT0 + DATA clears the latched error. */
         cmfoc3_uart_error_flags |= status & UART_ERRORS;
@@ -262,7 +262,7 @@ int rtIOStreamRecv(int stream, void *dst, size_t size, size_t *received)
         return RTIOSTREAM_ERROR;
     }
 
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
     if (rx_dma_poll() != RTIOSTREAM_NO_ERROR) {
         return RTIOSTREAM_ERROR;
     }
@@ -270,7 +270,7 @@ int rtIOStreamRecv(int stream, void *dst, size_t size, size_t *received)
     uint8_t *out = dst;
     const size_t head = rx_head;
     size_t tail = rx_tail;
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     if (rx_frame_left == 0U) {
         const int status = prepare_rx_frame(head, tail);
         if (status != RTIOSTREAM_NO_ERROR || rx_frame_left == 0U) {
@@ -286,7 +286,7 @@ int rtIOStreamRecv(int stream, void *dst, size_t size, size_t *received)
         tail = (tail + 1U) & (RX_SIZE - 1U);
     }
     rx_tail = tail;
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     rx_frame_left -= *received;
 #endif
     return RTIOSTREAM_NO_ERROR;
@@ -300,17 +300,17 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
     }
 
     const uint8_t *data = src;
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
     if (tx_dma_failed) {
         return RTIOSTREAM_ERROR;
     }
 #endif
     size_t head = tx_head;
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     head = tx_writer;
 #endif
     const size_t free_bytes = (tx_tail - head - 1U) & (TX_SIZE - 1U);
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     if (tx_frame_left == 0U && size == SXI_HEADER_BYTES) {
         const size_t payload = (size_t)data[0] | ((size_t)data[1] << 8);
         const size_t total = SXI_HEADER_BYTES + payload + SXI_CHECKSUM_BYTES;
@@ -330,7 +330,7 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
         tx[head] = data[i];
         head = (head + 1U) & (TX_SIZE - 1U);
     }
-#ifdef CMFOC3_SENSORLESS_MODEL
+#ifdef CM31_XCP_SUPERVISOR
     /* Publish a complete SxI frame to DMA, including its checksum. Oversized
        transfers still stream progressively to avoid waiting on our own tail. */
     tx_writer=head;
@@ -344,11 +344,11 @@ int rtIOStreamSend(int stream, const void *src, size_t size, size_t *sent)
     if(count){++tx_packets;}
 #endif
     if (count != 0U) {
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
         __DMB();
 #endif
         tx_head = head;
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
         if (tx_dma_count == 0U) {
             NVIC_SetPendingIRQ(DMA0_Channel3_IRQn);
         }
@@ -374,7 +374,7 @@ int rtIOStreamClose(int stream)
     } while (!drained && bsp_dwt_cycles() - start < timeout_cycles);
 
     NVIC_DisableIRQ(USART2_IRQn);
-#ifdef CMFOC3_KINCO
+#ifdef CM31_UART_DMA
     USART_CTL2(USART2) = 0U;
     NVIC_DisableIRQ(DMA0_Channel1_IRQn);
     DMA_CH1CTL(DMA0) &= ~DMA_CHXCTL_CHEN;

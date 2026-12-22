@@ -18,7 +18,7 @@ if drive
     for k=1:2
         assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,k),'Value'),'0'),'先关闭两路开关。');
     end
-    script='flash_kinco_bench.ps1';
+    script='flash_abz_drive.ps1';
     msg=sprintf(['覆盖并复位为 ABZ 可驱动版。开关使能会引起轴系转动。' ...
         '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],digest);
 else

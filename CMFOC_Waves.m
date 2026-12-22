@@ -3,9 +3,10 @@ function run=CMFOC_Waves(m,profile,show)
 if nargin<1,m=bdroot;end
 if nargin<2,profile=1;end
 if nargin<3,show=true;end
-names=CMFOC_WaveNames;
+names=CMFOC_WaveNames;b='';
 if bdIsLoaded(m) && strcmp(get_param(m,'Tag'),'CMFOC31Project')
     cfgFile=fullfile(fileparts(get_param(m,'FileName')),'.cm31',m,'config.json');
+    b=fileparts(cfgFile);
     if isfile(cfgFile)
         cfg=jsondecode(fileread(cfgFile));
         if isfield(cfg,'ABZ') && cfg.ABZ
@@ -24,11 +25,12 @@ if isempty(run)
     if show,Simulink.sdi.view;end
     warning('请先打开 M1 滑块，点击运行，再选择曲线。');return
 end
+run=expandFrame(run,m,names,b);
 if profile==5
     if show,Simulink.sdi.view;end
     return
 end
-run=expandFrame(run,m,names);
+
 groups={{[1 2]},{[13 3 7]},{[5 6],[1 2]},{4,15}};
 rows=groups{profile};keep={};
 for k=1:numel(rows)
@@ -59,7 +61,7 @@ end
 if show,Simulink.sdi.view;end
 end
 
-function out=expandFrame(run,m,names)
+function out=expandFrame(run,m,names,b)
 % 保留外部模式定长帧。只在停止后按需拆成查看用的命名通道，不增加串口上传。
 out=run;
 if ~isempty(run.getSignalIDsByName(names{1})),return,end
@@ -92,6 +94,7 @@ for type={'SIM_FRAME','BOARD_FRAME'}
     end
     if ~isempty(data{1})
         data=data(~cellfun(@isempty,data));
+        if strcmp(frame,'BOARD_FRAME'),data=[data CMFOC_WatchData(run,b)];end
         id=Simulink.sdi.createRun(label,'vars',data{:});out=Simulink.sdi.getRun(id);
         return
     end
