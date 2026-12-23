@@ -2,6 +2,7 @@
 motor = 'DengFOC2208';               % 可选 DengFOC2208、Kinco200W、Custom
 coupled = false;                     % 两机机械联轴才填 true，独立电机保持 false
 cfg.Port = 'COM10';                  % CH343 端口
+OpenOcdRoot = '';                   % 留空自动查找，也可填 'D:\Tools\openocd'（含 bin 的根目录，支持相对本文件的路径）
 cfg.Baud = 6000000;                  % 外部模式串口 [baud]
 cfg.Axis = 1;                        % M1 触发 ADC 快环
 cfg.PwmHz = 20000;                   % PWM 载波 [Hz]

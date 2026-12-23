@@ -1,5 +1,6 @@
 %% CMFOC 3.1 独立模型，修改后保存。仿真与编译均自动读取本文件。
 cfg.Port = 'COM10';       % CH343 串口号，按设备管理器修改
+OpenOcdRoot = '';                   % 留空自动查找，也可填 'D:\Tools\openocd'（含 bin 的根目录，支持相对本文件的路径）
 cfg.Baud = 6000000;       % XCP 串口波特率
 cfg.Axis = 1;             % 快环触发与采样轴，1 为 M1，2 为 M2
 cfg.PwmHz = 20000;        % PWM 定时器载波频率 [Hz]，10000 或 20000

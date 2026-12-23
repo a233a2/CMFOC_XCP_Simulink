@@ -13,6 +13,7 @@ cfg.Start.LoadMax = 0.20;            % 制动电流限幅 [A]
 cfg.Start.SingleMs = 5500;           % 单轴短测保护上限 [ms]
 cfg.Start.PairMs = 10000;            % 对拖短测保护上限 [ms]
 cfg.Port = CMFOC_Port();             % 跟随安装端口，也可直接填 'COM10'
+OpenOcdRoot = '';                   % 留空自动查找，也可填 'D:\Tools\openocd'（含 bin 的根目录，支持相对本文件的路径）
 cfg.Baud = 6000000;                  % 外部模式串口 [baud]
 cfg.Axis = 1;                        % M1 触发 ADC 快环
 cfg.PwmHz = 20000;                   % PWM 载波 [Hz]

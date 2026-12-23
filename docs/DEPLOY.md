@@ -72,8 +72,8 @@ validate_link('virtual')
 1. 打开本包模型。工具条由本会话注册。若未显示，进入包根目录执行 `CMFOC_Toolstrip`。同一 MATLAB 会话仅使用一份支持包，换版本建议重新启动 MATLAB。
 2. 对照开发的例程修改双环 FOC，先完成离线仿真，保存算法改动。若仅改变临时运行参数或模式，关闭且不保存，再打开原模型。
 3. 选择 **CMFOC 3.1 → 构建固件**。程序会关闭已保存的模型、为 ABZ 和 SMO 分别生成 ERT、检查两边 XCP 校验字、编译链接并重新打开原例程。输出位于根目录 build/firmware。两份模型及 CMFOC31_lib.slx 需配套，切勿混用旧版缓存。
-4. 只有满足前述烧录条件时才选择 **构建并下载**。仅连接目标板的 DAPLink，首次选择含 bin/openocd.exe 与 openocd/scripts 的工具目录。构建完毕再次核对提示中的 HEX 摘要。默认取消，取消时保留构建文件。确认后执行 deploy.ps1 的探测、写入、校验及复位。此按钮不会启动电机。该路径目前只做了离线构建与取消测试。
-5. 工具目录记录在 MATLAB 的 CMFOC31 首选项。切换工具链时可在 MATLAB 使用 `setpref('CMFOC31','gcc','D:\tools\gcc_arm')` 和 `setpref('CMFOC31','openocd','D:\tools\openocd')`。
+4. 只有满足前述烧录条件时才选择 **构建并下载**。仅连接目标板的 DAPLink，工具路径自动读取同目录 PreRUN.m。构建完毕再次核对提示中的 HEX 摘要。默认取消，取消时保留构建文件。确认后执行 deploy.ps1 的探测、写入、校验及复位。此按钮不会启动电机。该路径目前只做了离线构建与取消测试。
+5. PreRUN.m 中 OpenOcdRoot 留空时可沿用 MATLAB 的 CMFOC31 首选项，详见[下载工具路径](NATIVE.md#下载工具路径)。切换工具链时可在 MATLAB 使用 `setpref('CMFOC31','gcc','D:\tools\gcc_arm')` 和 `setpref('CMFOC31','openocd','D:\tools\openocd')`。
 
 ## 控制器接口
 

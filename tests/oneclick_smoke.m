@@ -6,6 +6,8 @@ assert(strcmp(get_param(m,'HardwareBoard'),'CMFOC31'));
 assert(ismember(get_param(m,'SimulationMode'),{'normal','external'})&&strcmp(get_param(m,'ExtModeConnected'),'off'));
 folder=tempname;mkdir(folder);mkdir(fullfile(folder,'bin'));
 fclose(fopen(fullfile(folder,'bin','openocd.exe'),'w'));
+mkdir(fullfile(folder,'openocd','scripts','interface'));
+fclose(fopen(fullfile(folder,'openocd','scripts','interface','cmsis-dap.cfg'),'w'));
 writelines(["function a=questdlg(msg,varargin)";"a='取消';";...
     "if contains(msg,'写入禁止驱动版'),setappdata(0,'CM31Cancel',msg);end";"end"],fullfile(folder,'questdlg.m'));
 original=ispref('CMFOC31','openocd');old=getpref('CMFOC31','openocd','');

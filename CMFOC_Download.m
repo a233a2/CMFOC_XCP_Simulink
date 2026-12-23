@@ -4,8 +4,12 @@ ok=false;
 CMFOC_Project('verify',m);
 folder=fileparts(get_param(m,'FileName'));
 root=fileparts(mfilename('fullpath'));
-ocd=toolFolder('openocd','openocd.exe','选择 OpenOCD 根目录');
-if isempty(ocd),CMFOC_CancelNative(m);return,end
+try
+    ocd=CMFOC_OpenOcdRoot(folder);
+catch err
+    CMFOC_CancelNative(m);
+    rethrow(err);
+end
 b=fullfile(folder,'.cm31',m);
 hex=fullfile(b,[m '.hex']);
 digest=CMFOC_Hash(hex);
@@ -22,7 +26,7 @@ if drive
     mode='限时运行';if stamp.cfg.Continuous,mode='连续运行，需主动停机';end
     target='ABZ';if stamp.cfg.ASDrive,target='AS5600 J5 单轴';end
     msg=sprintf(['覆盖并复位为 %s 可驱动版。%s。开关使能会引起轴系转动。' ...
-        '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],target,mode,digest);
+        '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V、限流符合本次试验设定且可立即断电。\n%s'],target,mode,digest);
 else
     script='flash_project.ps1';
     msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
@@ -47,15 +51,6 @@ status=system(['pwsh -NoProfile -Command "& ./tools/' script ...
 assert(status==0,'下载失败。');
 if drive,CMFOC_AxisLease(m,'start');end
 ok=true;
-end
-function folder=toolFolder(key,exe,title)
-folder=getpref('CMFOC31',key,'');
-if isempty(folder)||~isfile(fullfile(folder,'bin',exe))
-    folder=uigetdir(pwd,title);
-    if isequal(folder,0),folder='';return,end
-    assert(isfile(fullfile(folder,'bin',exe)),'目录中缺少 bin/%s。',exe);
-    setpref('CMFOC31',key,folder);
-end
 end
 
 function restoreEnv(keys,values)

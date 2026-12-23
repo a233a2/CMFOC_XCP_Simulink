@@ -41,8 +41,7 @@ assert(strcmp(get_param(m,'Dirty'),'off'),'请先保存算法修改。若只改�
 gcc=toolFolder('gcc','arm-none-eabi-gcc.exe','选择 Arm GCC 根目录');
 if isempty(gcc),return,end
 if strcmp(action,'Deploy')
-    ocd=toolFolder('openocd','openocd.exe','选择 OpenOCD 根目录');
-    if isempty(ocd),return,end
+    ocd=CMFOC_OpenOcdRoot(folder);
 end
 CMFOC_Select(profile);
 CMFOC_Build(gcc);

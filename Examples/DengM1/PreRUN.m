@@ -1,6 +1,7 @@
 %% DengFOC 2208 KV130 | M1 单轴有感 FOC，Normal 为仿真，External 只读采样并计算
 % 本版没有桥臂使能路径。电机参数沿用早期样机估算，电流值是仿真初值，不能当作额定值。
 cfg.Port = 'COM10';                  % CH343 端口
+OpenOcdRoot = '';                   % 留空自动查找，也可填 'D:\Tools\openocd'（含 bin 的根目录，支持相对本文件的路径）
 cfg.Baud = 6000000;                  % XCP 串口波特率
 cfg.Axis = 1;                        % M1 电流采样，AS5600 固定 J5
 cfg.PwmHz = 20000;                   % 定时器频率 [Hz]

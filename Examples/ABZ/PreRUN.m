@@ -5,6 +5,7 @@ cm31Folder = fileparts(mfilename('fullpath'));
 addpath(fileparts(fileparts(cm31Folder)),'-begin');
 cfg = struct();
 cfg.Port = CMFOC_Port();           % 本例程可直接改成 'COM7'，默认沿用安装设置
+OpenOcdRoot = '';                   % 留空自动查找，也可填 'D:\Tools\openocd'（含 bin 的根目录，支持相对本文件的路径）
 cfg.Baud = 6000000;                % CH343 波特率，APB1 为 48 MHz，主机与固件必须一致
 assert(ismember(cfg.Baud,[2000000 3000000 4000000 6000000]));
 

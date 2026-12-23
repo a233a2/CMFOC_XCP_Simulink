@@ -17,7 +17,7 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 1. 选择 **CMFOC 3.1 → 新建双电机 FOC**。也可以打开 Beta 8 的独立工程。保持 SLX 和 PreRUN.m 同目录，保存修改。DualFOC 先在 Normal 中打开 M1，运行后点击「转速对比」。
 2. 按设备管理器设置 PreRUN.m 的 cfg.Port。波特率固定 6000000。保存脚本和模型。支持包在当前会话注册诊断板卡。打开模型和普通 Normal 仿真均不构建固件。
 3. 打开 **Apps → Run on Custom Hardware**，在硬件选项卡检查目标为 **CMFOC31**。连接选择 **External Mode Connection**。串口及 ELF 路径来自当前工程，无需手填 MEX 参数。可以直接使用原生按钮，手动“准备原生模式”保留为排查入口。
-4. **默认仅测试虚拟电机。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。首次使用选择包含 bin/openocd.exe 的目录。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。
+4. **默认仅测试虚拟电机。** 确认设备停稳、输出关闭且可随时断电后，点击硬件选项卡内的 **Monitor & Tune（监控并调节）**。Simulink 会检查构建并调用执行服务。下载时自动读取同目录 PreRUN.m 的 OpenOcdRoot。确认弹窗将覆盖板上程序并复位。只做离线检查时选取消，诊断查看器可能报告 startApplication 失败，未修改且已停止的自动准备模型会回到 Normal。
 5. 连接完成后再观察 BOARD_FRAME。按[双电机操作说明](DUAL.md)修改和核对 PARAM_FRAME。停止并断开后，选 **CMFOC 3.1 → Normal** 回到离线编辑状态。请在 Normal 下保存算法，避免把临时部署配置写进 SLX。
 
 ## 第二次实验
@@ -34,3 +34,13 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 - **编译时间较长**。准备阶段先生成 Fast，再由原生 GNU Arm 工具链编译 1 kHz 监控模型、快环、XCP 和板级驱动。Monitor & Tune 会自行检查是否需要重新构建。
 
 [MathWorks 外部模式连接说明](https://www.mathworks.com/help/rtw/ug/set-up-connectivity-between-simulink-and-target-hardware.html)
+
+## 下载工具路径
+
+在 PreRUN.m 的 cfg.Port 下方设置一行。旧工程未写此行时也按自动查找处理。
+
+~~~matlab
+OpenOcdRoot = '';  % 自动查找。手动指定时改成 'D:\Tools\openocd' 或相对本文件的 'tools\openocd'
+~~~
+
+指定目录应同时含有 bin/openocd.exe 和 openocd/scripts/interface/cmsis-dap.cfg，工具需支持 gd32f527。填写错误时下载中止，请修正后保存。留空会依次查找 CM31_OCD_ROOT 环境变量、MATLAB 的 CMFOC31/openocd 首选项、支持包的 tools/openocd、.tools/openocd 及源码工作区的 CMFOC3.1/CMFOC3_Progrem/.tools/openocd。仅使用可信工具。无需手选目录，仍需核对烧录确认框。离线仿真不需要安装 OpenOCD。
