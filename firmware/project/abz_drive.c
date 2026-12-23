@@ -14,6 +14,18 @@
 #define DT 0.00005f
 #include "calibration.h"
 #include "axis_config.h"
+#include "run_policy.h"
+#ifdef CM31_AS_DRIVE
+#include "cm31_as5600.h"
+#include "as_tracker.h"
+_Static_assert(CPR==4096 && !PAIR_ALLOWED,"AS5600 single axis only");
+static cm31_tracker magnetic;
+static volatile bool sensor_ready;
+static unsigned seat_hold;
+#endif
+static uint32_t elapsed_ticks,travel_ticks,phase_prev,phase2_prev;
+static int phase_pos,phase2_pos;
+static int64_t coupling_error;
 #define EL_RAD2 (2.0f*PI_F*PP2/CPR2)
 #define EL_RAD (2.0f*PI_F*PP/CPR)
 #define U CM31_Task_U.Signals
@@ -69,10 +81,12 @@ static float seat_angle(uint32_t tick)
     return -0.5f*PI_F*(1.0f-x*x*(3.0f-2.0f*x));
 }
 
+#ifndef CM31_AS_DRIVE
 static void load_sample(const bsp_adc_sample_t *s)
 {
     uint32_t count=TIMER_CNT(TIMER4);
     load.count=(int32_t)count;
+    if(load.ticks>=2000000000u)load.ticks=20000u;
     if(++load.ticks%20U==0){
         int32_t diff=(int32_t)(count-load.prev);
         load.prev=count;
@@ -123,10 +137,14 @@ static void load_sample(const bsp_adc_sample_t *s)
         }
     }else{
         if(!load.valid || !(cmd.load>=0 && cmd.load<=LOAD_MAX)){stop(BAD_VALUE);return;}
-        int32_t d1=mon.direction*(int32_t)((uint32_t)mon.count-load.anchor1);
-        int32_t d2=load.shaft*(int32_t)(count-load.anchor);
-        if(fabsf((float)d1/CPR-(float)d2/CPR2)>.009f || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
-        theta=PI_F+EL_RAD2*(load.orient*((int32_t)(count-load.zero)%CPR2));
+        uint32_t other=(uint32_t)mon.count;
+        int64_t d1=(int32_t)(other-load.anchor1),d2=(int32_t)(count-load.anchor);
+        coupling_error+=d1*mon.direction*CPR2-d2*load.shaft*CPR;
+        load.anchor1=other;load.anchor=count;
+        if(fabsf((float)coupling_error)>.009f*CPR*CPR2 || (!load.active && fabsf(load.speed)>15)){stop(ENCODER);return;}
+        phase2_pos=phase_add(phase2_pos,count,phase2_prev,CPR2);phase2_prev=count;
+        if(phase2_pos<0){stop(ENCODER);return;}
+        theta=PI_F+EL_RAD2*(load.orient*phase2_pos);
         if(cmd.load>0 && (ref<cmd.rpm-1 || fabsf(mon.rpm-ref)>50 || mon.bus>25)){stop(BAD_VALUE);return;}
         float target=(mon.rpm>150 && ref>=PAIR_MIN && fabsf(mon.rpm-ref)<50)?cmd.load:0;
         float step=.0001f;
@@ -144,6 +162,7 @@ static void load_sample(const bsp_adc_sample_t *s)
     bsp_bridge_set_duties(1,d[0],d[1],d[2]);
     if(!load.active){bsp_bridge_enable(1);load.active=true;}
 }
+#endif
 
 void axis_off(void)
 {
@@ -181,7 +200,10 @@ static void reset_foc(void)
     CM31_Task_initialize();
     sim_d=sim_q=sim_rad=sim_theta=ref=0;
     mon.peak=mon.id=mon.iq=mon.iqref=mon.sim_ia=0;
-    age=stalled=bad_bus=0;
+    age=stalled=bad_bus=elapsed_ticks=travel_ticks=0;
+#ifdef CM31_AS_DRIVE
+    seat_hold=0;
+#endif
 }
 static void run_step(uint32_t count)
 {
@@ -190,8 +212,9 @@ static void run_step(uint32_t count)
         uint32_t now=bsp_millis();
         if (now-cmd.update>40 || now-cmd.renew>400 || !(cmd.lease>=1 && cmd.lease<=65535)) {stop(LEASE);return;}
         if (!(cmd.rpm>0 && cmd.rpm<=CM31_MAXRPM)) {stop(BAD_VALUE);return;}
-        if (mon.mode==DYNO && (!(cmd.rpm>=PAIR_MIN && cmd.rpm<=CM31_MAXRPM) || age>=20U*PAIR_MS)){stop(age>=20U*PAIR_MS?0:BAD_VALUE);return;}
-        if (mon.mode==PHYSICAL && age>=20U*CM31_TRIALMS) {stop(0);return;}
+        if(mon.mode==DYNO && cmd.rpm<PAIR_MIN){stop(BAD_VALUE);return;}
+        if((mon.mode==DYNO || mon.mode==PHYSICAL) && trial_end(mon.mode==DYNO,elapsed_ticks)){stop(0);return;}
+        elapsed_ticks=next_age(elapsed_ticks);
         if (!bsp_fault_pin_is_ok() || !(GPIO_ISTAT(GPIOB)&GPIO_PIN_12) || bsp_bridge_brk_flag_get(0) ||
             (mon.mode!=CALIBRATE && age>0 && !bsp_bridge_is_poen_active(0))) {stop(DRIVER);return;}
         if (!(mon.bus>=22 && mon.bus<=26)) {
@@ -202,14 +225,20 @@ static void run_step(uint32_t count)
             fabsf(mon.ia+mon.ib)>=trip) {stop(PHASE_OC);return;}
         /* Limit follows the ramp. Preserve the original alignment envelope. */
         float ceiling=fmaxf(110.0f,ref+75.0f);
-        if (fabsf(mon.actual_rpm)>ceiling || (mon.mode==PHYSICAL && abs((int32_t)(count-start_count))>CPR*31)) {stop(SPEED);return;}
+        if(fabsf(mon.actual_rpm)>ceiling){stop(SPEED);return;}
+        if(mon.mode==PHYSICAL){
+            if(llabs((int32_t)(count-start_count))>CPR*(CM31_CONTINUOUS?3:31)){stop(SPEED);return;}
+            if(CM31_CONTINUOUS && ++travel_ticks>=20000u){
+                travel_ticks=0;start_count=count;last_z=mon.z;
+            }
+        }
         if (bsp_temp_get_c10(0)>750 || bsp_temp_get_c10(0)<0) {stop(THERMAL);return;}
         if(mon.mode==CALIBRATE){
             if(age>=51000){stop(TIMING);return;}
             mon.rpm=mon.actual_rpm;
             age++;return;
         }
-        /* 1.10 s ramp/hold on d. Move the d-axis by 180 electrical degrees
+        /* 1.10 s ramp/hold on d (+550 ms for J5). Sweep by 180 electrical degrees
            to measure sign, then capture a second zero before closing speed. */
         if(age<22000) {
             theta=seat_angle(age);
@@ -225,27 +254,35 @@ static void run_step(uint32_t count)
                 int32_t delta=(int32_t)(count-align_count);
                 if(!sweep_ok(delta,CPR,PP) || fabsf(mon.actual_rpm)>12 || mon.id<(.25f/.70f*CM31_ALIGNA)){stop(ENCODER);return;}
                 mon.direction=delta>0?1:-1; align_count=count;
+                phase_prev=count;phase_pos=0;
                 if(mon.mode==DYNO){
                     int32_t other=(int32_t)((uint32_t)load.count-load.at_m1);
                     if(!load.valid || fabsf(fabsf((float)other)/CPR2-fabsf((float)delta)/CPR)>.008f){stop(ENCODER);return;}
                     load.shaft=other>0?1:-1;
                     load.anchor=(uint32_t)load.count;load.anchor1=count;
+                    coupling_error=0;phase2_prev=load.anchor;
+                    phase2_pos=(int32_t)(load.anchor-load.zero)%CPR2;
+                    if(phase2_pos<0)phase2_pos+=CPR2;
                 }
             }
         } else {
             mon.state=CLOSED;
-            theta=PI_F+EL_RAD*(float)(mon.direction*((int32_t)(count-align_count)%CPR));
+            phase_pos=phase_add(phase_pos,count,phase_prev,CPR);phase_prev=count;
+            if(phase_pos<0){stop(ENCODER);return;}
+            theta=PI_F+EL_RAD*(float)(mon.direction*phase_pos);
             idref=(float)CM31_ALIGNA*fmaxf(0,1-(age-50000)/4000.0f);
-            if (ref>12 && (mon.rpm<2 || fabsf(mon.rpm-ref)>30)) {
+            if (ref>8 && (mon.rpm<2 || fabsf(mon.rpm-ref)>30)) {
                 if(++stalled>5000){stop(ENCODER);return;}
             } else {stalled=0;}
         }
+#ifndef CM31_AS_DRIVE
         /* Before the sign is known, use speed magnitude only. Remove
            synchronizing torque at 32 rpm instead of forcing a moving shaft. */
         if (mon.state!=CLOSED) {
             float limit=(32.0f-fabsf(mon.actual_rpm))/22.0f;
             idref*=fmaxf(0.0f,fminf(1.0f,limit));
         }
+#endif
         mon.rpm=mon.direction*mon.actual_rpm;
         U[0]=mon.ia; U[1]=mon.ib; U[2]=mon.bus;
     }
@@ -264,25 +301,41 @@ static void run_step(uint32_t count)
         bsp_bridge_set_duties(0,Y.DutyABC[0],Y.DutyABC[1],Y.DutyABC[2]);
         if(!age){bsp_bridge_enable(0);}
     }
-    if(age<1000000U || mon.mode!=CONTINUOUS){age++;}
+#ifdef CM31_AS_DRIVE
+    /* Fixed extra settle before the sign test, still bounded in continuous mode. */
+    if(age==21998u && seat_hold++<11000u)return;
+#endif
+    age=next_age(age);
 }
 
 static void sample(unsigned axis,const bsp_adc_sample_t *s)
 {
     if(axis!=0){
+#ifdef CM31_AS_DRIVE
+        bsp_bridge_disable(1);
+        return;
+#else
         uint32_t begin=bsp_dwt_cycles();
         load_sample(s);
         uint32_t elapsed=bsp_dwt_cycles()-begin;
         if(elapsed>mon.peak)mon.peak=elapsed;
         return;
+#endif
     }
     static uint32_t last_load;
     bool stale=(last_load==load.ticks);last_load=load.ticks;
     if(armed && mon.mode>=CALIBRATE && stale){stop(TIMING);return;}
     uint32_t entry=bsp_dwt_cycles();
+#ifdef CM31_AS_DRIVE
+    sensor_ready=cm31_track(&magnetic,cm31_m1_word());
+    uint32_t count=magnetic.count;
+    mon.z=0;
+    if((armed || cmd.mode!=0) && (!sensor_ready || cmd.mode!=PHYSICAL)){stop(ENCODER);return;}
+#else
     uint32_t count=TIMER_CNT(TIMER1);
-    mon.count=(int32_t)count;
     mon.z=g_abz_diag[0].z_pulses;
+#endif
+    mon.count=(int32_t)count;
     mon.bus=s->vbus_raw*(BSP_BUS_MV_PER_COUNT*0.001f);
     adc_count++;
     if(adc_count%20==0){
@@ -340,7 +393,9 @@ static void sample(unsigned axis,const bsp_adc_sample_t *s)
 
 void axis_init(void)
 {
+#ifndef CM31_AS_DRIVE
     enc_abz_ensure_init(0);enc_abz_ensure_init(1);
+#endif
     bsp_pwm_adc_init(sample,20000,500);
     bsp_bridge_disable_all();
     bsp_pwm_start_m1();
@@ -374,8 +429,12 @@ void project_request(const float *r)
     command(0,0,0,0);
 #elif defined(CM31_NATIVE_ABZ)
     __disable_irq();
-    bool quiet=fabsf(mon.actual_rpm)<3 && fabsf(load.speed)<3 &&
-        mon.calibrated>=256 && load.ticks>=256 && mon.bus>=22 && mon.bus<=25.5f;
+    bool quiet=fabsf(mon.actual_rpm)<3 && mon.calibrated>=256 && mon.bus>=22 && mon.bus<=25.5f;
+#ifdef CM31_AS_DRIVE
+    quiet=quiet && sensor_ready;
+#else
+    quiet=quiet && fabsf(load.speed)<3 && load.ticks>=256;
+#endif
     bool done=mon.state==DONE, closed=mon.state==CLOSED;
     bool oriented=load.valid;
     uint32_t fault=mon.fault;
@@ -433,6 +492,9 @@ void axis_snapshot(float *v)
     if(session.phase==K_TRIP)v[10]=TRIP;
     if(session.phase==K_SETTLE)v[10]=6;
     if(session.phase==K_ALIGN2)v[10]=mon.state==SWEEP?24:23;
+#ifdef CM31_AS_DRIVE
+    if(!sensor_ready && !latched){v[10]=11;v[7]=ENCODER;}
+#endif
 #endif
     __enable_irq();
 }

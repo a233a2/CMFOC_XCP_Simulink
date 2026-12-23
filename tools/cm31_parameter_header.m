@@ -4,7 +4,7 @@ if nargin<5,watch=[];end
 keys=fieldnames(schema);n=numel(keys);
 dir=fullfile(b,'generated','CM31_Task_ert_rtw');
 hdr=fileread(fullfile(dir,'CM31_Task.h'));
-if isfield(cfg,'ABZ') && cfg.ABZ
+if isfield(cfg,'AxisControl') && cfg.AxisControl
     hdr=[hdr newline fileread(fullfile(b,'generated','CM31_Load_ert_rtw','CM31_Load.h'))];
 end
 names=regexp(hdr,'extern\s+real32_T\s+(Tune_\w+)\s*;','tokens');
@@ -21,7 +21,7 @@ if n
     assert(getSimulinkBlockHandle([m '/Calibration'])~=-1 && getSimulinkBlockHandle([m '/Applied'])~=-1,...
         '此旧模型没有具名参数端口，请从新版独立工程模板迁移。');
     token=struct('schema',schema,'slx',CMFOC_Hash(get_param(m,'FileName')));
-    if isfield(cfg,'ABZ') && cfg.ABZ
+    if isfield(cfg,'AxisControl') && cfg.AxisControl
         % 即使顶层 XCP 校验字相同，禁驱和可驱动的参数包也不能互认。
         token.axis=rmfield(cfg,'Port');
     end

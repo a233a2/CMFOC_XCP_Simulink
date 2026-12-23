@@ -7,11 +7,12 @@ assert(strcmp(get_param(m,'Tag'),'CMFOC31Project') && strcmp(get_param(m,'ExtMod
     strcmp(get_param([m '/Offline'],'Commented'),'on') && isfile(fullfile(b,'cm31_params.h')),...
     '请先在独立模型中准备原生外部模式。');
 cfg=jsondecode(fileread(fullfile(b,'config.json')));
-kin=isfield(cfg,'ABZ') && cfg.ABZ;
-drive=kin && isfield(cfg,'Drive') && cfg.Drive;
+axes=isfield(cfg,'AxisControl') && cfg.AxisControl;
+drive=axes && isfield(cfg,'Drive') && cfg.Drive;
 assert(isequaln(cfg,jsondecode(jsonencode(CMFOC_Project('config',fileparts(get_param(m,'FileName')))))),...
     '构建期间参数已变动，请重新准备原生模式。');
-if kin
+if axes
+    if cfg.ASDrive,info.addDefines({'CM31_AS_DRIVE'});end
     info.addDefines({'CM31_ABZ_AXES'});
     if isfield(cfg,'NativeDrive') && cfg.NativeDrive,info.addDefines({'CM31_NATIVE_ABZ'});end
     info.addIncludePaths({fullfile(b,'generated','CM31_Load_ert_rtw')});

@@ -9,7 +9,7 @@ if bdIsLoaded(m) && strcmp(get_param(m,'Tag'),'CMFOC31Project')
     b=fileparts(cfgFile);
     if isfile(cfgFile)
         cfg=jsondecode(fileread(cfgFile));
-        if isfield(cfg,'ABZ') && cfg.ABZ
+        if isfield(cfg,'AxisControl') && cfg.AxisControl
             names(11:12)={'控制状态','实测母线电压 (V)'};
         end
     end

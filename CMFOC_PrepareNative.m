@@ -9,7 +9,10 @@ set_param(m,'Toolchain',tc,'GenCodeOnly','off','GenerateMakefile','on',...
     'HardwareConnection','TargetConnection-External Mode Connection','ExtModeMexArgs',args);
 assert(strcmp(get_param(m,'ExtModeMexFile'),'ext_xcp') && strcmp(get_param(m,'ExtMode'),'on'));
 if nargin==5 && strcmp(phase,'register'),return,end
-if isfield(cfg,'LoadA'),CMFOC_LiveSignals(m,b);end
+if isfield(cfg,'LoadA')
+    CMFOC_StatusPanel(m,cfg,true);
+    CMFOC_LiveSignals(m,b);
+end
 if nargin==5
     assert(strcmp(phase,'activate'));
     obj=get_param(m,'Object');

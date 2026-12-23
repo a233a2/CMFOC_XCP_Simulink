@@ -1,7 +1,8 @@
 %% CMFOC31 · 同一份模型切换电机。保存后运行 Normal；实板改机型要重新构建。
 motor = 'DengFOC2208';               % 可选 DengFOC2208、Kinco200W、Custom
 coupled = false;                     % 两机机械联轴才填 true，独立电机保持 false
-cfg.Target = 'Virtual';              % Virtual 仿真，AS5600Read / ABZRead 双路禁驱采集，ABZDrive 受限短测
+cfg.Target = 'Virtual';              % Virtual 仿真，AS5600Read / ABZRead 禁驱，AS5600Drive 单轴，ABZDrive 单轴或对拖
+cfg.Continuous = false;              % 原生驱动连续运行，true 取消闭环时长上限，保留定位超时和通信保护
 cfg.PiPercent = 0;                   % ABZDrive 在线 PI 相对编译初值的允许偏差 [%]，0 锁定，整数 1~10
 cfg.Start.AlignA = 0.70;             % 定位电流 [A]，更换电机须重新核定
 cfg.Start.TripA = 1.0;               % 实机相电流保护 [A]
@@ -36,6 +37,13 @@ bw = 200;                            % 电流 PI 设计带宽 [Hz]
 FOC.Speed.IqMax = 1;                 % M1 转矩电流限幅 [A]
 FOC.MaxRpm = 800;                    % 最大给定 [rpm]
 FOC.Ramp = 1800;                     % 速度斜坡 [rpm/s]
+if strcmp(cfg.Target,'AS5600Drive')
+    cfg.Reference = cfg.Start.SingleRpm; % 启动速度 [rpm]
+    cfg.LoadA = 0;                   % 独立 M1，禁用 M2
+    cfg.Start.AlignA = 0.025;        % 低惯量空载定位电流 [A]，仅离线验证
+    kp = 0.00045;                    % J5 速度比例 [A/rpm]
+    ki = 0.008;                      % J5 速度积分 [A/(rpm·s)]
+end
 if strcmpi(motor,'Kinco200W')
     FOC.PolePairs = 3;               % Kinco 极对数
     FOC.Rs = 0.8;                    % 相电阻 [Ω]

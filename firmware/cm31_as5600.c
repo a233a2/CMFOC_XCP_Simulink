@@ -99,9 +99,10 @@ uint32_t cm31_as5600(uint8_t channel)
     return packet;
 }
 
-#if defined(CM31_PROJECT) && defined(CM31_NO_DRIVE)
+#if defined(CM31_PROJECT) && (defined(CM31_NO_DRIVE) || defined(CM31_AS_DRIVE))
 /* One foreground producer. The fast ADC task reads one aligned word. */
 static volatile uint32_t m1_word;
+uint32_t cm31_m1_word(void){return m1_word;}
 static volatile float m1_observer_duty[3];
 static uint8_t m1_seq;
 void cm31_m1_reset(void)

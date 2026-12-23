@@ -60,7 +60,7 @@ static void service(void)
     missed+=now-tick-1;tick=now;
     daq_time=rtmGetT(XCP_MODEL);
 #ifdef CM31_PROJECT
-#ifdef CM31_M1_AS5600
+#if defined(CM31_M1_AS5600) || defined(CM31_AS_DRIVE)
     cm31_m1_poll();
 #endif
     axis_snapshot(PROJECT_INPUT.Board);
@@ -128,7 +128,7 @@ int main(void)
 #if CM31_COUNT > 0
         memset(PROJECT_PARAMS.Calibration_Value,0,sizeof PROJECT_PARAMS.Calibration_Value);
 #endif
-#ifndef CM31_M1_AS5600
+#if !defined(CM31_M1_AS5600) && !defined(CM31_AS_DRIVE)
         project_start();
 #endif
 #else
@@ -141,7 +141,7 @@ int main(void)
         if(extmodeInit(XCP_MODEL->extModeInfo,&rtmGetTFinal(XCP_MODEL))!=EXTMODE_SUCCESS){fatal();}
         phase=2;
         check(extmodeWaitForHostRequest(EXTMODE_WAIT_FOREVER));
-#ifdef CM31_M1_AS5600
+#if defined(CM31_M1_AS5600) || defined(CM31_AS_DRIVE)
         /* Start the sensor watchdog only after the host starts servicing J5. */
         cm31_m1_reset();
         project_start();

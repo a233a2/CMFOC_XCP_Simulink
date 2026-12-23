@@ -109,6 +109,7 @@ end
 if strcmp(action,'external'),verify(m,b,cfg,file,root,schema);end
 if isfield(cfg,'LoadA')
     CMFOC_LiveSignals(m,'');
+    CMFOC_StatusPanel(m,cfg,external);
     for path={'/Snapshot','/Readback'}
         ph=get_param([m path{1}],'PortHandles');
         if external,flag='on';else,flag='off';end
@@ -148,11 +149,11 @@ set_param(task,'SystemTargetFile','ert.tlc','TargetLang','C','GenCodeOnly','on',
     'HardwareBoard','CMFOC31','TargetOS','BareBoardExample','StopTime','inf',...
     'DefaultParameterBehavior','Inlined','SignalLogging','off','GenerateSampleERTMain','on');
 addpath(fullfile(root,'tools'));
-if isfield(cfg,'ABZ') && cfg.ABZ
-    assert(native,'ABZ 使用原生构建。');
+if isfield(cfg,'AxisControl') && cfg.AxisControl
+    assert(native,'轴控使用原生构建。');
     CMFOC_AxisConfig(cfg,b);
     for axis=1:2
-        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,axis),'Value'),'0'),'构建 ABZ固件前先关闭两个开关。');
+        assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,axis),'Value'),'0'),'构建轴控固件前先关闭两个开关。');
     end
     loadTask='CM31_Load';assert(~bdIsLoaded(loadTask));new_system(loadTask);
     closeLoad=onCleanup(@()close_system(loadTask,0));
@@ -166,7 +167,7 @@ else
 end
 watch=[];
 if isfield(cfg,'LoadA')
-    watch=cm31_watch(m,cfg.ABZ,numel(fieldnames(schema)));
+    watch=cm31_watch(m,cfg.AxisControl,numel(fieldnames(schema)));
     if cfg.SensorRead
         assert(native,'编码器诊断使用原生构建。');
         watch=cm31_encoder_map(watch,cfg,numel(fieldnames(schema)));
@@ -202,7 +203,7 @@ if native
     clear cleanup
     CMFOC_PrepareNative(m,b,cfg,args,'activate');
 end
-if stamp.noDrive,disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);else,disp(['ABZ DRIVE BUILD | ' elf]);end
+if stamp.noDrive,disp(['PROJECT BUILD PASS | NO DRIVE | ' elf]);else,disp(['AXIS DRIVE BUILD | ' elf]);end
 end
 function restore(m,original)
 set_param(m,'InitFcn',original);

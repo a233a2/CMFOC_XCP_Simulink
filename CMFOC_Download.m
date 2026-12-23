@@ -19,8 +19,10 @@ if drive
         assert(strcmp(get_param(sprintf('%s/M%d_Enable',m,k),'Value'),'0'),'先关闭两路开关。');
     end
     script='flash_abz_drive.ps1';
-    msg=sprintf(['覆盖并复位为 ABZ 可驱动版。开关使能会引起轴系转动。' ...
-        '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],digest);
+    mode='限时运行';if stamp.cfg.Continuous,mode='连续运行，需主动停机';end
+    target='ABZ';if stamp.cfg.ASDrive,target='AS5600 J5 单轴';end
+    msg=sprintf(['覆盖并复位为 %s 可驱动版。%s。开关使能会引起轴系转动。' ...
+        '请确认双机停稳、输出关闭、抱闸释放、防护固定、人员远离、24 V / 5 A 且可立即断电。\n%s'],target,mode,digest);
 else
     script='flash_project.ps1';
     msg=sprintf('覆盖目标并复位，写入禁止驱动版 %s。请确认已停稳、输出已关闭且仅连接一块目标。\n%s',m,digest);
