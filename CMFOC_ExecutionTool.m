@@ -38,6 +38,13 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
             canonical=self.path(m);
             file=char(self.Application);
             native=fullfile(fileparts(canonical),'generated',[m '.elf']);
+            % R2024b 的首次一键编译可能沿用主机扩展名。仅映射本工程
+            % 不存在的同名占位符，绝不加载 EXE，仍校验生成 ELF 与构建副本。
+            placeholder=fullfile(fileparts(native),[m '.exe']);
+            if ispc && strcmpi(file,placeholder) && ~isfile(placeholder) && ...
+                    strcmp(get_param(m,'Toolchain'),'GNU Tools for ARM Embedded Processors')
+                file=native;
+            end
             yes=strcmpi(file,canonical) || (strcmpi(file,native) && ...
                 strcmp(get_param(m,'HardwareBoard'),'CMFOC31') && ...
                 isfile(native) && isfile(canonical) && strcmp(CMFOC_Hash(native),CMFOC_Hash(canonical)));
@@ -45,13 +52,15 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
         function m=model(self)
             assert(~isempty(self.Application),'未指定 ELF。');
             [~,m]=fileparts(char(self.Application));
-            assert(bdIsLoaded(m)&&strcmp(get_param(m,'Tag'),'CMFOC31Project')&&...
-                self.matches(m),'仅支持已打开且匹配的独立诊断项目。');
+            assert(bdIsLoaded(m),'找不到已打开的模型，目标文件 %s。',char(self.Application));
+            assert(strcmp(get_param(m,'Tag'),'CMFOC31Project'),'模型 %s 缺少独立工程标记。',m);
+            assert(self.matches(m),'ELF 路径或内容不匹配。收到 %s，工程文件 %s，板卡 %s。',...
+                char(self.Application),self.path(m),get_param(m,'HardwareBoard'));
         end
         function m=checkedModel(self)
             m=self.model();
             CMFOC_Project('verify',m);
-            fprintf('CMFOC verified %s\n',char(self.Application));
+            fprintf('CMFOC verified %s (requested %s)\n',self.path(m),char(self.Application));
         end
     end
 end

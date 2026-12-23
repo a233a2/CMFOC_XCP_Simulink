@@ -90,3 +90,8 @@ Kinco 固件 MEX 回归在 ABZ / SMO / ABZ 虚拟运行中分别更新速度 PI 
 ## Beta 5 驱动回归
 
 修复工具条重复注册后，在同一 R2024b 会话连续两次调用 CMFOC_Toolstrip 均成功。io_smoke、dual_smoke、tab_smoke 和 pair_smoke 通过。覆盖四个驱动块 Normal 输出、MEX 模拟外设、整数计数、越界与非法 PWM 写入拒绝，以及 ABZ → SMO → ABZ 参数隔离。未再次连接实板，LED 回读、ADC 精度和 ABZ 实际计数仍待验证。
+
+## 2.1.0-dev.6 · Windows R2024b 离线回归
+
+- tests/openocd_root_smoke.m 验证绝对路径、带空格的相对路径、缺失脚本、显式错误路径、留空及旧工程。两套 Kinco 测试目录均自动解析到本机 OpenOCD，未调用调试器。
+- tests/direct_native_smoke.m 使用无效 COM 和模拟工具目录。原生入口两次请求 generated/DirectLab.exe 占位名，实际生成 DirectLab.elf。执行服务仅在 Windows、指定 ARM 工具链、同目录同名且占位文件不存在时映射，继续校验两份 ELF 及工程摘要。两次进入确认均模拟取消，第二次复用构建并恢复 Normal。取消产生的 startApplication 提示符合预期。未验证实际烧录、串口连接和电机运行。
