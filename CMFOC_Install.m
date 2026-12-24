@@ -9,8 +9,11 @@ if nargin<2,scope='all';end
 scope=validatestring(scope,{'dual','all'});
 if nargin && ~isempty(port),CMFOC_Port(port);end
 CMFOC_Toolstrip;
+root=fileparts(mfilename('fullpath'));
+if isfolder(fullfile(root,'tools','openocd'))
+    fprintf('OpenOCD | %s\n',CMFOC_OpenOcdRoot(fullfile(root,'Examples','DualFOC')));
+end
 if strcmp(scope,'dual')
-    root=fileparts(mfilename('fullpath'));
     setpref('CMFOC31','root',root);
     CMFOC_Project('config',fullfile(root,'Examples','DualFOC'));
     disp('INSTALL PASS | CMFOC31 | DualFOC | host only');

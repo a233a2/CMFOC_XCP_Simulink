@@ -1,6 +1,6 @@
 # CMFOC 3.1 Hardware Support Package · 2.0.0
 
-**hardware/v2 开发分支 · 2.1.0-dev.5**　[AS5600 闭环、连续运行与状态面板](docs/DRIVE25.md) · [双路编码器诊断与 PI 调参](docs/DUAL21.md) · [信号记录](docs/WATCH.md)。当前仅离线验证。下面的正式版下载仍为 2.0.0。
+**hardware/v2 开发分支 · 2.1.0-dev.7**　[AS5600 闭环、连续运行与状态面板](docs/DRIVE25.md) · [双路编码器诊断与 PI 调参](docs/DUAL21.md) · [信号记录](docs/WATCH.md)。当前仅离线验证。下面的正式版下载仍为 2.0.0。
 
 **统一双电机控制框架**　M1 速度与电流双环，M2 制动电流环。切换 DengFOC、Kinco 或自定义参数只需编辑同目录 PreRUN.m。Windows MATLAB R2024b。
 
@@ -9,6 +9,8 @@
 **2.0.0 完整包中的固件为禁止驱动诊断版。** 仅用于 LED、采集与虚拟实验。Kinco 例程的工具条「构建固件」和「构建并下载」会生成可驱动版，不能用于维持诊断限制。两版的 XCP 校验字相同，不能仅凭连接成功判断板上版本。
 
 ## 首选入口 · DualFOC
+
+Windows x64 本地完整包已内置 [GD32 版 OpenOCD](docs/OPENOCD.md)。完整解压后保留 tools/openocd，PreRUN.m 中 OpenOcdRoot 留空即可。GitHub 源码归档及 2.0.0 旧包未内置。
 
 准备 Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。解压完整包，在 MATLAB 进入包根目录，运行一次下面的安装命令。离线无需板卡。其他依赖见[原生模式](docs/NATIVE.md)。
 

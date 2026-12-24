@@ -16,9 +16,11 @@ setenv('CM31_OCD_ROOT',root);
 writelines("OpenOcdRoot = 'wrong';",f);
 expectInvalid(d);
 writelines("OpenOcdRoot = '';",f);
-assert(strcmp(CMFOC_OpenOcdRoot(d),root));
+expected=fullfile(fileparts(which('CMFOC_OpenOcdRoot')),'tools','openocd');
+if ~isfolder(expected),expected=root;end
+assert(strcmp(CMFOC_OpenOcdRoot(d),expected));
 writelines("% legacy",f);
-assert(strcmp(CMFOC_OpenOcdRoot(d),root));
+assert(strcmp(CMFOC_OpenOcdRoot(d),expected));
 disp('OPENOCD ROOT PASS');
 end
 function expectInvalid(d)

@@ -18,13 +18,13 @@ MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，
 
 仅限 CMFOC 3.1 GD32F527RM。使用 24 V 限流台架，确认接线前切断驱动电源，等待放电。两台 Kinco 200 W、3 极对、2500 线 ABZ，四倍频 10000 计数/圈。核对 J2 与 J32 为同一 M1，J3 与 J33 为同一 M2，经 ABZ 转接板完成 5 V 编码器侧至 3.3 V 信号侧转换。CH343 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑，6000000 baud。J10 接 DAPLink 的 SWDIO、SWCLK、NRST、GND。
 
-烧录前准备原程序备份，确认两轴停稳、旧程序输出关闭，防护已安装，再按设备要求供电。使用内置 gd32f527 Flash 驱动的 OpenOCD，包内不含该工具。切勿在旋转中暂停调试器或擦写固件。
+烧录前准备原程序备份，确认两轴停稳、旧程序输出关闭，防护已安装，再按设备要求供电。使用内置 gd32f527 Flash 驱动的 OpenOCD，dev.7 本地完整包已内置，源码归档和 2.0.0 旧包未包含。切勿在旋转中暂停调试器或擦写固件。
 
 ```powershell
 # 仅检查电脑上的应用与模型
 ./deploy.ps1 -Example ABZ
 # 确认硬件状态后单独运行。覆盖现有 Flash，探测、烧录、校验、复位
-./deploy.ps1 -Example ABZ -Flash -OpenOcdRoot 'D:\tools\openocd'
+./deploy.ps1 -Example ABZ -Flash
 ```
 
 ABZ 和 SMO 共用根目录 build/firmware 中的一份固件，-Example 指定要核对的模型，不改变烧录内容。必须看到 Verified OK 并正常退出。未指定 -Flash 时不触碰设备。

@@ -43,4 +43,4 @@ any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
 OpenOcdRoot = '';  % 自动查找。手动指定时改成 'D:\Tools\openocd' 或相对本文件的 'tools\openocd'
 ~~~
 
-指定目录应同时含有 bin/openocd.exe 和 openocd/scripts/interface/cmsis-dap.cfg，工具需支持 gd32f527。填写错误时下载中止，请修正后保存。留空会依次查找 CM31_OCD_ROOT 环境变量、MATLAB 的 CMFOC31/openocd 首选项、支持包的 tools/openocd、.tools/openocd 及源码工作区的 CMFOC3.1/CMFOC3_Progrem/.tools/openocd。仅使用可信工具。无需手选目录，仍需核对烧录确认框。离线仿真不需要安装 OpenOCD。
+指定目录应同时含有 bin/openocd.exe 和 openocd/scripts/interface/cmsis-dap.cfg，工具需支持 gd32f527。填写错误时下载中止，请修正后保存。留空优先使用支持包的 tools/openocd。若内置目录不存在，再依次查找 CM31_OCD_ROOT 环境变量、MATLAB 的 CMFOC31/openocd 首选项、.tools/openocd 及源码工作区的 CMFOC3.1/CMFOC3_Progrem/.tools/openocd。仅使用可信工具。无需手选目录，仍需核对烧录确认框。内置目录损坏时请重新解压。离线仿真不需要安装 OpenOCD。

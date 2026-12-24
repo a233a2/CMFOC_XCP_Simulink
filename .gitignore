@@ -1,4 +1,5 @@
 /build/
+/tools/openocd/
 /models/build/
 **/slprj/
 **/*.slxc

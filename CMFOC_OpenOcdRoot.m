@@ -16,8 +16,15 @@ if ~isempty(requested)
         '请修正 PreRUN.m 的 OpenOcdRoot，目录应含 bin/openocd.exe 和 openocd/scripts/interface/cmsis-dap.cfg。当前为 %s',folder);
     return
 end
+folder=fullfile(root,'tools','openocd');
+if isfolder(folder)
+    assert(valid(folder)&&isfile(fullfile(folder,'bin','libusb-1.0.dll'))&&...
+        isfile(fullfile(folder,'bin','libftdi1.dll')),'CMFOC:IncompleteBundle',...
+        '内置 OpenOCD 不完整，请重新解压完整支持包。');
+    return
+end
 choices={getenv('CM31_OCD_ROOT'),getpref('CMFOC31','openocd',''),...
-    fullfile(root,'tools','openocd'),fullfile(root,'.tools','openocd'),...
+    fullfile(root,'.tools','openocd'),...
     fullfile(fileparts(fileparts(root)),'CMFOC3.1','CMFOC3_Progrem','.tools','openocd')};
 for i=1:numel(choices)
     folder=choices{i};
