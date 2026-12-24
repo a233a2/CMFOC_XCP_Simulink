@@ -5,9 +5,10 @@ param(
     [switch]$Build, [switch]$Flash,
     [string]$Matlab='matlab.exe',
     [string]$GccRoot,
-    [string]$OpenOcdRoot=(Join-Path $PSScriptRoot 'tools/openocd')
+    [string]$OpenOcdRoot
 )
 $ErrorActionPreference='Stop'
+if(!$OpenOcdRoot){$OpenOcdRoot=Join-Path $PSScriptRoot 'tools/openocd'}
 $Example=$Example.ToUpperInvariant()
 if($Build){
     & "$PSScriptRoot/build.ps1" -Example $Example -Matlab $Matlab -GccRoot $GccRoot
@@ -26,6 +27,5 @@ foreach($ext in 'hex','elf','slx'){
 }
 Write-Host "CHECK PASS | $Example | $($kit.tag) | $($kit.hex)"
 if(!$Flash){Write-Host 'Offline check only. No target access.';return}
-if(!$OpenOcdRoot){throw 'Supply -OpenOcdRoot to flash.'}
 & "$PSScriptRoot/flash.ps1" -Example $Example -OpenOcdRoot $OpenOcdRoot -ProbeOnly
 & "$PSScriptRoot/flash.ps1" -Example $Example -OpenOcdRoot $OpenOcdRoot

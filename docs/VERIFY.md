@@ -95,3 +95,7 @@ Kinco 固件 MEX 回归在 ABZ / SMO / ABZ 虚拟运行中分别更新速度 PI 
 
 - tests/openocd_root_smoke.m 验证绝对路径、带空格的相对路径、缺失脚本、显式错误路径、留空及旧工程。两套 Kinco 测试目录均自动解析到本机 OpenOCD，未调用调试器。
 - tests/direct_native_smoke.m 使用无效 COM 和模拟工具目录。原生入口两次请求 generated/DirectLab.exe 占位名，实际生成 DirectLab.elf。执行服务仅在 Windows、指定 ARM 工具链、同目录同名且占位文件不存在时映射，继续校验两份 ELF 及工程摘要。两次进入确认均模拟取消，第二次复用构建并恢复 Normal。取消产生的 startApplication 提示符合预期。未验证实际烧录、串口连接和电机运行。
+
+## 2.1.0-dev.8 · 内置 ARM 工具链离线验证
+
+R2024b 测试会话移除 SupportPackages 搜索路径，断言原有 GNU Tools for ARM Embedded Processors 不可见。基础模型两次原生回调自动取消并复用。Kinco ABZRead 双轴禁驱模型和独立解压后的 Virtual DualFOC 使用 CMFOC Arm GCC 15.2.1 生成 ELF、HEX，执行服务校验后模拟取消并恢复 Normal。Windows PowerShell 5.1 以 -File 校验两套旧例程。测试机已有其他工具条注册，可能报告重名警告。未验证全新电脑、驱动安装、实机下载或控制性能。

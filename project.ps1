@@ -1,7 +1,8 @@
 # Standalone model, no Kinco objects and no power-stage enable.
-param([Parameter(Mandatory)][string]$Project,[string]$GccRoot=(Join-Path $PSScriptRoot 'tools/arm-gcc'),
+param([Parameter(Mandatory)][string]$Project,[string]$GccRoot,
       [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z][a-zA-Z0-9_]{0,31}$')][string]$Name)
 $ErrorActionPreference='Stop'
+if(!$GccRoot){$GccRoot=Join-Path $PSScriptRoot 'tools/arm-gcc'}
 Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
 try {

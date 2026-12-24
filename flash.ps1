@@ -1,6 +1,7 @@
 param([ValidateSet('ABZ','SMO')][string]$Example='ABZ',
-      [string]$OpenOcdRoot=(Join-Path $PSScriptRoot 'tools/openocd'),[switch]$ProbeOnly,[switch]$RequireNoDrive)
+      [string]$OpenOcdRoot,[switch]$ProbeOnly,[switch]$RequireNoDrive)
 $ErrorActionPreference='Stop'
+if(!$OpenOcdRoot){$OpenOcdRoot=Join-Path $PSScriptRoot 'tools/openocd'}
 $exe=Join-Path $OpenOcdRoot 'bin/openocd.exe'
 $opts=@('-s',(Join-Path $OpenOcdRoot 'openocd/scripts'),'-f','interface/cmsis-dap.cfg','-f',"$PSScriptRoot/tools/gd32f527rm.cfg",'-c','gdb port disabled','-c','telnet port disabled','-c','tcl port disabled')
 if($ProbeOnly){$opts+=@('-c','reset_config none connect_deassert_srst','-c','init','-c','targets')}else{
