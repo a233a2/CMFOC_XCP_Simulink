@@ -2,7 +2,7 @@
 
 ## 用户安装
 
-准备 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。将 dev.8 完整 ZIP 解压到可写的短英文路径，例如 D:\CM31。保留 tools、firmware、Examples 和其他同级目录。GitHub 源码归档和历史版本不含这套完整工具。
+准备 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。将 dev.8.1 完整 ZIP 解压到可写的短英文路径，例如 D:\CM31。保留 tools、firmware、Examples 和其他同级目录。GitHub 源码归档和历史版本不含这套完整工具。
 
 在 MATLAB 当前文件夹进入支持包根目录，按实际串口改第一行。
 

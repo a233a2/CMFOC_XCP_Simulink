@@ -28,6 +28,11 @@ b=fullfile(d,'.cm31','DualFOC');
 f=jsondecode(fileread(fullfile(b,'stamp.json')));
 assert(f.noDrive && f.native && strcmp(f.hex,CMFOC_Hash(fullfile(b,'DualFOC.hex'))));
 assert(strcmp(get_param('DualFOC','SimulationMode'),'normal'));
+before=getenv('PSModulePath');
+start=pwd;back=onCleanup(@()cd(start));cd(root);
+assert(CMFOC_WindowsShell('& ./deploy.ps1 -Example ABZ')==0);
+assert(CMFOC_WindowsShell('& ./deploy.ps1 -Example SMO')==0);
+assert(strcmp(before,getenv('PSModulePath')));
 disp('BUNDLED DUALFOC PASS');
 end
 function restore(had,old)

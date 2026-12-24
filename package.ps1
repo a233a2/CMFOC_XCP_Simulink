@@ -1,5 +1,5 @@
 # Package a clean commit, verified board binaries and the pinned vendor distribution.
-param([string]$Version='2.1.0-dev.8',[string]$OpenOcdRoot=(Join-Path $PSScriptRoot 'tools/openocd'))
+param([string]$Version='2.1.0-dev.8.1',[string]$OpenOcdRoot=(Join-Path $PSScriptRoot 'tools/openocd'))
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^[0-9][0-9a-zA-Z.-]+$'){throw 'Bad version'}
 Push-Location $PSScriptRoot

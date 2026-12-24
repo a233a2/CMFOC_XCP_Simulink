@@ -5,7 +5,7 @@
 ## 环境
 
 1. 在 Windows 上安装 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。按[支持包安装步骤](../README.md)配置 CMFOC，切换版本建议重启 MATLAB。
-2. 在 MATLAB 命令窗口执行下式，应返回 1。dev.8 本地完整包[内置 Arm GCC](ARM.md)，源码版可沿用 MathWorks 的 ARM 工具链。
+2. 在 MATLAB 命令窗口执行下式，应返回 1。dev.8.1 本地完整包[内置 Arm GCC](ARM.md)，源码版可沿用 MathWorks 的 ARM 工具链。
 3. 只做仿真时使用 Normal。如需离线检查构建，可以点“准备原生模式”而不下载。实际下载还需要 OpenOCD、DAPLink 和项目对应的 CH343 串口。
 
 ```matlab

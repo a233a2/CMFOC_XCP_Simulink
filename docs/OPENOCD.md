@@ -1,6 +1,6 @@
 # Windows x64 离线包 · OpenOCD
 
-解压整个 CMFOC_Hardware_2.1.0-dev.8.zip 到本地可写的短路径，例如 D:\CMFOC。不要只取 SLX 和 PreRUN。使用 Windows MATLAB R2024b 并按 README 安装工具箱。
+解压整个 CMFOC_Hardware_2.1.0-dev.8.1.zip 到本地可写的短路径，例如 D:\CMFOC。不要只取 SLX 和 PreRUN。使用 Windows MATLAB R2024b 并按 README 安装工具箱。
 
 1. 在 MATLAB 进入解压后的支持包根目录，执行一次 `CMFOC_Install('COM10','dual')`，端口按设备管理器填写。
 2. 检查命令窗口的 OpenOCD 路径指向本包 tools/openocd。保持 PreRUN.m 的 OpenOcdRoot 为空。

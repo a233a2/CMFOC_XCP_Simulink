@@ -55,8 +55,8 @@ if strcmp(action,'Deploy')
     prev=getenv('CM31_OCD_ROOT');
     restore=onCleanup(@()setenv('CM31_OCD_ROOT',prev));
     setenv('CM31_OCD_ROOT',ocd);
-    status=system(['"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "& ./deploy.ps1 -Example ' profile ...
-        ' -Flash -OpenOcdRoot $env:CM31_OCD_ROOT"'],'-echo');
+    status=CMFOC_WindowsShell(['& ./deploy.ps1 -Example ' profile ...
+        ' -Flash -OpenOcdRoot $env:CM31_OCD_ROOT']);
     assert(status==0,'下载失败，请查看 OpenOCD 日志。');
     disp('CMFOC 3.1 下载完成，未连接 XCP。');
 end
