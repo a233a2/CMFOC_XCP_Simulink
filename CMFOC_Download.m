@@ -46,7 +46,7 @@ keys={'CM31_OCD_ROOT','CM31_HEX','CM31_SHA'};
 prev=cellfun(@getenv,keys,'UniformOutput',false);
 restore=onCleanup(@()restoreEnv(keys,prev));
 restoreEnv(keys,{ocd,hex,digest});
-status=system(['pwsh -NoProfile -Command "& ./tools/' script ...
+status=system(['"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "& ./tools/' script ...
     ' -OpenOcdRoot $env:CM31_OCD_ROOT -Hex $env:CM31_HEX -Expected $env:CM31_SHA"'],'-echo');
 assert(status==0,'下载失败。');
 if drive,CMFOC_AxisLease(m,'start');end

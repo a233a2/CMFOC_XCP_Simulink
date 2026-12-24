@@ -191,7 +191,7 @@ else
     keys={'CM31_ARM_ROOT','CM31_PROJECT','CM31_NAME'};
     values={char(gcc),b,m};previous=cellfun(@getenv,keys,'UniformOutput',false);
     env=onCleanup(@()setvars(keys,previous));setvars(keys,values);
-    status=system('pwsh -NoProfile -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
+    status=system('"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "& ./project.ps1 -GccRoot $env:CM31_ARM_ROOT -Project $env:CM31_PROJECT -Name $env:CM31_NAME"','-echo');
     assert(status==0,'独立固件编译失败。');
 end
 stamp=hashes(m,b,cfg,file,root);stamp.schema=schema;stamp.id=id;stamp.native=native;

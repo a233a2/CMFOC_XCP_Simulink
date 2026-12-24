@@ -8,7 +8,7 @@
 
 使用 [完整包](../README.md) 解压到 D:\CM31。只有源码的用户需在根目录用 PowerShell 7 执行 `./fetch.ps1`，它按本版本标签下载 ELF 与 HEX，并比对 SHA-256。已有不同文件时停止，请保留工程并换新目录。
 
-MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，进入相应模型时注册 CMFOC31，分别运行离线验证、生成 ERT 主机文件及校验结构。每个例程独立拥有 build、缓存和日志。默认激活 ABZ。只有 COM 设置写入本包 local 目录，不修改 startup.m 或全局 pathdef。打开例程会更改 Simulink 本次会话的生成目录。退出前可运行 `CMFOC_Uninstall` 移除本包的会话路径，不删除其他项目共享的目标注册。重启 MATLAB 可恢复原会话外的文件生成设置。
+MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，进入相应模型时注册 CMFOC31，分别运行离线验证、生成 ERT 主机文件及校验结构。每个例程独立拥有 build、缓存和日志。默认激活 ABZ。COM 设置和本机编译器描述写入本包 local 目录，不修改 startup.m 或全局 pathdef。打开例程会更改 Simulink 本次会话的生成目录。退出前可运行 `CMFOC_Uninstall` 移除本包的会话路径，不删除其他项目共享的目标注册。重启 MATLAB 可恢复原会话外的文件生成设置。
 
 安装完成后进入 Examples/ABZ 或 Examples/SMO，在 MATLAB 运行同目录 PreRUN.m，或直接打开 SLX。脚本是独立参数表，工作区 FOC 用于仿真，cfg 还包括串口。手动运行前停止并断开，切换例程先关闭旧模型。开发者可从包根目录运行 `cfg = CMFOC_Config('SMO')` 单独查看配置。旧版根目录 PreRUN.m 已移除。
 
@@ -18,7 +18,7 @@ MATLAB 首次执行 `CMFOC_Install('COM10')`。自动检查四项扩展许可，
 
 仅限 CMFOC 3.1 GD32F527RM。使用 24 V 限流台架，确认接线前切断驱动电源，等待放电。两台 Kinco 200 W、3 极对、2500 线 ABZ，四倍频 10000 计数/圈。核对 J2 与 J32 为同一 M1，J3 与 J33 为同一 M2，经 ABZ 转接板完成 5 V 编码器侧至 3.3 V 信号侧转换。CH343 TX 接 PC11，RX 接 PC10，共地，3.3 V 逻辑，6000000 baud。J10 接 DAPLink 的 SWDIO、SWCLK、NRST、GND。
 
-烧录前准备原程序备份，确认两轴停稳、旧程序输出关闭，防护已安装，再按设备要求供电。使用内置 gd32f527 Flash 驱动的 OpenOCD，dev.7 本地完整包已内置，源码归档和 2.0.0 旧包未包含。切勿在旋转中暂停调试器或擦写固件。
+烧录前准备原程序备份，确认两轴停稳、旧程序输出关闭，防护已安装，再按设备要求供电。使用内置 gd32f527 Flash 驱动的 OpenOCD，dev.8 本地完整包已内置，源码归档和 2.0.0 旧包未包含。切勿在旋转中暂停调试器或擦写固件。
 
 ```powershell
 # 仅检查电脑上的应用与模型

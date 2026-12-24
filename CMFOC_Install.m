@@ -9,6 +9,7 @@ if nargin<2,scope='all';end
 scope=validatestring(scope,{'dual','all'});
 if nargin && ~isempty(port),CMFOC_Port(port);end
 CMFOC_Toolstrip;
+fprintf('Compiler | %s\n',CMFOC_Compiler);
 root=fileparts(mfilename('fullpath'));
 if isfolder(fullfile(root,'tools','openocd'))
     fprintf('OpenOCD | %s\n',CMFOC_OpenOcdRoot(fullfile(root,'Examples','DualFOC')));

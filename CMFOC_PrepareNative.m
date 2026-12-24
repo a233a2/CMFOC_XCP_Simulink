@@ -1,7 +1,7 @@
 function CMFOC_PrepareNative(m,b,cfg,args,phase)
 % 只注册当前会话。以 External Mode Connection 使用本项目的 XCP 参数。
-tc='GNU Tools for ARM Embedded Processors';
-assert(any(strcmp(coder.make.getToolchains,tc)),'请在 R2024b 安装 GNU Tools for ARM Embedded Processors。');
+tc=CMFOC_Compiler;
+assert(~isempty(tc),'请解压含 Arm GCC 的 CMFOC 完整支持包。');
 board=CMFOC_RegisterBoard(cfg.Port,true,m);
 set_param(m,'HardwareBoard',board.Name);
 set_param(m,'Toolchain',tc,'GenCodeOnly','off','GenerateMakefile','on',...
@@ -37,6 +37,11 @@ text=sprintf(['#include "%s.h"\n#define XCP_MODEL %s_M\n#define PROJECT_PARAMS %
     'void project_start(void);\nvoid project_request(const float *request);'],m,m,m,m,m,m,m,m);
 writelines(string(text),fullfile(b,'project_model.h'));
 slbuild(m,'ForceTopModelBuild',true);
+if strcmp(tc,'CMFOC Arm GCC 15.2.1')
+    objcopy=fullfile(fileparts(mfilename('fullpath')),'tools','arm-gcc','bin','arm-none-eabi-objcopy.exe');
+    out=fullfile(b,'generated',m);
+    assert(system(sprintf('"%s" -O ihex "%s.elf" "%s.hex"',objcopy,out,out))==0,'生成 HEX 失败。');
+end
 for suffix={'.elf','.hex'}
     name=[m suffix{1}];
     copyfile(fullfile(b,'generated',name),fullfile(b,name));

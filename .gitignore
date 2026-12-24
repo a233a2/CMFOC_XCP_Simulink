@@ -1,5 +1,6 @@
 /build/
 /tools/openocd/
+/tools/arm-gcc/
 /models/build/
 **/slprj/
 **/*.slxc

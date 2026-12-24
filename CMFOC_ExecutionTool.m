@@ -42,7 +42,7 @@ classdef CMFOC_ExecutionTool < target.ExecutionTool
             % 不存在的同名占位符，绝不加载 EXE，仍校验生成 ELF 与构建副本。
             placeholder=fullfile(fileparts(native),[m '.exe']);
             if ispc && strcmpi(file,placeholder) && ~isfile(placeholder) && ...
-                    strcmp(get_param(m,'Toolchain'),'GNU Tools for ARM Embedded Processors')
+                    any(strcmp(get_param(m,'Toolchain'),{'GNU Tools for ARM Embedded Processors','CMFOC Arm GCC 15.2.1'}))
                 file=native;
             end
             yes=strcmpi(file,canonical) || (strcmpi(file,native) && ...

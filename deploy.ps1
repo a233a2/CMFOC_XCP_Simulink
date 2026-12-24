@@ -4,7 +4,7 @@ param(
     [ValidateSet('ABZ','SMO')][string]$Example='ABZ',
     [switch]$Build, [switch]$Flash,
     [string]$Matlab='matlab.exe',
-    [string]$GccRoot=(Join-Path $HOME '.eide\tools\gcc_arm'),
+    [string]$GccRoot,
     [string]$OpenOcdRoot=(Join-Path $PSScriptRoot 'tools/openocd')
 )
 $ErrorActionPreference='Stop'

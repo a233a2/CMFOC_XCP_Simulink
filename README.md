@@ -1,6 +1,6 @@
 # CMFOC 3.1 Hardware Support Package · 2.0.0
 
-**hardware/v2 开发分支 · 2.1.0-dev.7**　[AS5600 闭环、连续运行与状态面板](docs/DRIVE25.md) · [双路编码器诊断与 PI 调参](docs/DUAL21.md) · [信号记录](docs/WATCH.md)。当前仅离线验证。下面的正式版下载仍为 2.0.0。
+**hardware/v2 开发分支 · 2.1.0-dev.8**　[AS5600 闭环、连续运行与状态面板](docs/DRIVE25.md) · [双路编码器诊断与 PI 调参](docs/DUAL21.md) · [信号记录](docs/WATCH.md)。当前仅离线验证。下面的正式版下载仍为 2.0.0。
 
 **统一双电机控制框架**　M1 速度与电流双环，M2 制动电流环。切换 DengFOC、Kinco 或自定义参数只需编辑同目录 PreRUN.m。Windows MATLAB R2024b。
 
@@ -10,7 +10,7 @@
 
 ## 首选入口 · DualFOC
 
-Windows x64 本地完整包已内置 [GD32 版 OpenOCD](docs/OPENOCD.md)。完整解压后保留 tools/openocd，PreRUN.m 中 OpenOcdRoot 留空即可。GitHub 源码归档及 2.0.0 旧包未内置。
+Windows x64 本地完整包已内置 [Arm GCC](docs/ARM.md) 和 [GD32 版 OpenOCD](docs/OPENOCD.md)。完整解压后保留 tools/openocd，PreRUN.m 中 OpenOcdRoot 留空即可。GitHub 源码归档及 2.0.0 旧包未内置。
 
 准备 Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。解压完整包，在 MATLAB 进入包根目录，运行一次下面的安装命令。离线无需板卡。其他依赖见[原生模式](docs/NATIVE.md)。
 
@@ -31,7 +31,7 @@ open_system(fullfile(pwd,'Examples','DualFOC','DualFOC.slx'))
 
 ## 使用原生 Monitor & Tune
 
-打开独立 SLX，配置同目录 PreRUN.m。保存修改，直接进入 **Apps → Run on Custom Hardware → Monitor & Tune**。模型默认打开为 Normal，点击原生按钮后才构建固件。R2024b 需安装 GNU Tools for ARM Embedded Processors。离线回归已运行到下载确认并取消。实际下载、串口连接、在线调参待实机验证。[原生模式操作与限制](docs/NATIVE.md)
+打开独立 SLX，配置同目录 PreRUN.m。保存修改，直接进入 **Apps → Run on Custom Hardware → Monitor & Tune**。模型默认打开为 Normal，点击原生按钮后才构建固件。dev.8 完整包自动注册 CMFOC Arm GCC。离线回归已运行到下载确认并取消。实际下载、串口连接、在线调参待实机验证。[原生模式操作与限制](docs/NATIVE.md)
 
 ## 历史例程与基础诊断
 

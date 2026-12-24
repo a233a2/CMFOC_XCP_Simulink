@@ -1,7 +1,6 @@
 function CMFOC_AutoNative(m,cfg,args)
 % Normal 保留离线对象。R2024b 的硬件选项卡在启动前临时选择 external。
-if ~strcmp(version('-release'),'2024b') || ...
-        ~any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors')),return,end
+if ~strcmp(version('-release'),'2024b') || isempty(CMFOC_Compiler),return,end
 obj=get_param(m,'Object');
 CMFOC_PrepareNative(m,'',cfg,args,'register');
 if ~isappdata(obj,'CM31NativeListener')

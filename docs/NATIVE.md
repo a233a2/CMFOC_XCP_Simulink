@@ -5,11 +5,11 @@
 ## 环境
 
 1. 在 Windows 上安装 MATLAB R2024b、Simulink、MATLAB Coder、Simulink Coder、Embedded Coder。按[支持包安装步骤](../README.md)配置 CMFOC，切换版本建议重启 MATLAB。
-2. 在 MATLAB 命令窗口执行下式，应返回 1。如果缺少工具链，请通过附加功能管理器安装含 GNU Arm 编译器的 Embedded Coder Support Package for ARM Cortex-M Processors。仅安装独立 Arm GCC 不能保证在 MATLAB 注册工具链。
+2. 在 MATLAB 命令窗口执行下式，应返回 1。dev.8 本地完整包[内置 Arm GCC](ARM.md)，源码版可沿用 MathWorks 的 ARM 工具链。
 3. 只做仿真时使用 Normal。如需离线检查构建，可以点“准备原生模式”而不下载。实际下载还需要 OpenOCD、DAPLink 和项目对应的 CH343 串口。
 
 ```matlab
-any(strcmp(coder.make.getToolchains,'GNU Tools for ARM Embedded Processors'))
+~isempty(CMFOC_Compiler)
 ```
 
 ## 从虚拟电机开始

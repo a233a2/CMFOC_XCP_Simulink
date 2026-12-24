@@ -42,6 +42,10 @@ for f=string(meta.sources(:))'
     if ~strcmp(n,'ert_main'),info.addSourceFiles([n x],p);end
 end
 cpu='-mcpu=cortex-m33 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard';
+if strcmp(get_param(m,'Toolchain'),'CMFOC Arm GCC 15.2.1')
+    lib=fullfile(root,'tools','arm-gcc','arm-none-eabi','lib','thumb','v8-m.main+fp','hard');
+    info.addLinkObjects('libm.a',lib,1000,true,true);
+end
 waitHeader=strrep(fullfile(root,'tools','cm31_native_wait.h'),'\','/');
 info.addCompileFlags([cpu ' -include "' waitHeader '" -O2 -std=c11 -gdwarf-4 -fno-math-errno -ffunction-sections -fdata-sections']);
 ld=strrep(fullfile(fw,'Linker','gd32f527xM_flash.ld'),'\','/');

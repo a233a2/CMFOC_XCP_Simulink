@@ -1,6 +1,10 @@
 [CmdletBinding()]
 param([ValidateSet('ABZ','SMO')][string]$Example='ABZ',
-      [string]$Matlab='matlab.exe',[string]$GccRoot=(Join-Path $env:USERPROFILE '.eide\tools\gcc_arm'),[switch]$ReuseCode,[switch]$NoDrive)
+      [string]$Matlab='matlab.exe',[string]$GccRoot,[switch]$ReuseCode,[switch]$NoDrive)
+if(!$GccRoot){
+ $GccRoot=Join-Path $PSScriptRoot 'tools/arm-gcc'
+ if(!(Test-Path $GccRoot)){$GccRoot=Join-Path $env:USERPROFILE '.eide\tools\gcc_arm'}
+}
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 Push-Location $PSScriptRoot
